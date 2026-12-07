@@ -20,7 +20,7 @@ cat > "$TMP/bin/opkg" <<'EOF'
 printf 'arch all 1\narch x86_64 10\n'
 EOF
 chmod +x "$TMP/bin/"*
-OUT="$(OPENRUNG_ROOT="$TMP/root" PATH="$TMP/bin:/usr/bin:/bin" "$SCRIPT")"
+OUT="$(OPENRUNG_ROOT="$TMP/root" PATH="$TMP/bin:/usr/bin:/bin" sh "$SCRIPT")"
 printf '%s\n' "$OUT" | grep -q '^DISTRIB_ID=OpenWrt$'
 printf '%s\n' "$OUT" | grep -q '^GOARCH=amd64$'
 printf '%s\n' "$OUT" | grep -q '^PACKAGE_MANAGER=opkg$'
