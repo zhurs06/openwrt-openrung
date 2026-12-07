@@ -300,6 +300,40 @@ jobs:
 
 
 
+
+  package-openwrt-armv5:
+    name: Build OpenWrt 24.10.3 ARMv5 IPK
+    runs-on: ubuntu-24.04
+    needs: cross-compile
+    steps:
+      - name: Checkout packaging repository
+        uses: actions/checkout@v4
+      - name: Download ARMv5 client binary
+        uses: actions/download-artifact@v4
+        with:
+          name: openrung-client-linux-armv5
+          path: ./sdk-input
+      - name: Install SDK host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y file make gcc g++ zstd python3 rsync unzip libncurses-dev zlib1g-dev gawk gettext libssl-dev xsltproc
+      - name: Build and inspect ARMv5 IPK with official SDK
+        run: |
+          set -eux
+          bash scripts/build_universal_arm_sdk.sh \
+            "https://downloads.openwrt.org/releases/24.10.3/targets/kirkwood/generic/openwrt-sdk-24.10.3-kirkwood-generic_gcc-13.3.0_musl_eabi.Linux-x86_64.tar.zst" \
+            "1af5a039a64b439fca411b7c67a34dc3218028d70272c3dc6217567208d23370" \
+            "arm_xscale" \
+            "ELF 32-bit.*ARM" \
+            "sdk-input/openrung-client-linux-armv5"
+      - name: Upload verified ARMv5 IPK packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: openrung-ipk-openwrt-24.10.3-armv5
+          path: arm-package-output/*.ipk
+          if-no-files-found: error
+          retention-days: 14
+
   package-openwrt-arm64:
     name: Build OpenWrt 24.10.3 ARM64 IPK
     runs-on: ubuntu-24.04
@@ -373,6 +407,7 @@ jobs:
       - cross-compile
       - package-openwrt-sdk
       - package-openwrt-apkv3
+      - package-openwrt-armv5
       - package-openwrt-arm64
       - package-openwrt-armv7
     runs-on: ubuntu-24.04
@@ -422,11 +457,13 @@ jobs:
           LINUX_ARM64="$(find_artifact openrung-client-linux-arm64 'openrung-client-linux-arm64')"
           LINUX_ARMV5="$(find_artifact openrung-client-linux-armv5 'openrung-client-linux-armv5')"
           LINUX_ARMV7="$(find_artifact openrung-client-linux-armv7 'openrung-client-linux-armv7')"
+          ARMV5_IPK="$(find_artifact openrung-ipk-openwrt-24.10.3-armv5 'openrung-client_arm_xscale.ipk')"
           ARM64_IPK="$(find_artifact openrung-ipk-openwrt-24.10.3-arm64 'openrung-client_aarch64_generic.ipk')"
           ARMV7_IPK="$(find_artifact openrung-ipk-openwrt-24.10.3-armv7 'openrung-client_arm_cortex-a15_neon-vfpv4.ipk')"
+          ARMV5_LUCI="$(find_artifact openrung-ipk-openwrt-24.10.3-armv5 'luci-app-openrung_*.ipk')"
           ARM64_LUCI="$(find_artifact openrung-ipk-openwrt-24.10.3-arm64 'luci-app-openrung_*.ipk')"
           ARMV7_LUCI="$(find_artifact openrung-ipk-openwrt-24.10.3-armv7 'luci-app-openrung_*.ipk')"
-          for file in "$CLIENT_IPK" "$LUCI_IPK" "$CLIENT_APK" "$LUCI_APK" "$LINUX_AMD64" "$LINUX_ARM64" "$LINUX_ARMV5" "$LINUX_ARMV7" "$ARM64_IPK" "$ARMV7_IPK" "$ARM64_LUCI" "$ARMV7_LUCI"; do
+          for file in "$CLIENT_IPK" "$LUCI_IPK" "$CLIENT_APK" "$LUCI_APK" "$LINUX_AMD64" "$LINUX_ARM64" "$LINUX_ARMV5" "$LINUX_ARMV7" "$ARMV5_IPK" "$ARM64_IPK" "$ARMV7_IPK" "$ARMV5_LUCI" "$ARM64_LUCI" "$ARMV7_LUCI"; do
             test -n "$file" && test -s "$file"
           done
 
@@ -439,6 +476,7 @@ jobs:
           cp "$LINUX_ARM64" release-assets/openrung-client-linux-arm64
           cp "$LINUX_ARMV5" release-assets/openrung-client-linux-armv5
           cp "$LINUX_ARMV7" release-assets/openrung-client-linux-armv7
+          cp "$ARMV5_IPK" release-assets/openrung-client_arm_xscale.ipk
           cp "$ARM64_IPK" release-assets/openrung-client_aarch64_generic.ipk
           cp "$ARMV7_IPK" release-assets/openrung-client_arm_cortex-a15_neon-vfpv4.ipk
 
@@ -456,13 +494,16 @@ jobs:
           }
           verify_ipk release-assets/openrung-client_x86_64.ipk openrung-client "${VERSION}-r${CLIENT_RELEASE}" x86_64
           verify_ipk release-assets/luci-app-openrung_all.ipk luci-app-openrung "${VERSION}-r${LUCI_RELEASE}" all
+          verify_ipk release-assets/openrung-client_arm_xscale.ipk openrung-client "${VERSION}-r${CLIENT_RELEASE}" arm_xscale
           verify_ipk release-assets/openrung-client_aarch64_generic.ipk openrung-client "${VERSION}-r${CLIENT_RELEASE}" aarch64_generic
           verify_ipk release-assets/openrung-client_arm_cortex-a15_neon-vfpv4.ipk openrung-client "${VERSION}-r${CLIENT_RELEASE}" arm_cortex-a15_neon-vfpv4
 
           tar -xOzf release-assets/openrung-client_x86_64.ipk ./data.tar.gz | tar -xzOf - ./usr/libexec/openrung-client.bin > /tmp/client-x86_64
+          tar -xOzf release-assets/openrung-client_arm_xscale.ipk ./data.tar.gz | tar -xzOf - ./usr/libexec/openrung-client.bin > /tmp/client-armv5
           tar -xOzf release-assets/openrung-client_aarch64_generic.ipk ./data.tar.gz | tar -xzOf - ./usr/libexec/openrung-client.bin > /tmp/client-arm64
           tar -xOzf release-assets/openrung-client_arm_cortex-a15_neon-vfpv4.ipk ./data.tar.gz | tar -xzOf - ./usr/libexec/openrung-client.bin > /tmp/client-armv7
           file /tmp/client-x86_64 | grep -E 'ELF 64-bit.*x86-64'
+          file /tmp/client-armv5 | grep -E 'ELF 32-bit.*ARM'
           file /tmp/client-arm64 | grep -E 'ELF 64-bit.*ARM aarch64'
           file /tmp/client-armv7 | grep -E 'ELF 32-bit.*ARM'
           file release-assets/openrung-client-linux-amd64 | grep -E 'ELF 64-bit.*x86-64'
@@ -480,7 +521,7 @@ jobs:
           # Rebuild one checksum manifest over every current release asset (excluding the manifest itself).
           mkdir -p checksum-input
           cp existing-release-assets/* checksum-input/
-          cp release-assets/openrung-client-linux-arm64 release-assets/openrung-client-linux-armv5 release-assets/openrung-client-linux-armv7 release-assets/openrung-client_aarch64_generic.ipk release-assets/openrung-client_arm_cortex-a15_neon-vfpv4.ipk release-assets/openrung-universal-${VERSION}-source.tar.gz checksum-input/
+          cp release-assets/openrung-client-linux-arm64 release-assets/openrung-client-linux-armv5 release-assets/openrung-client-linux-armv7 release-assets/openrung-client_aarch64_generic.ipk release-assets/openrung-client_arm_xscale.ipk release-assets/openrung-client_arm_cortex-a15_neon-vfpv4.ipk release-assets/openrung-universal-${VERSION}-source.tar.gz checksum-input/
           (cd checksum-input && find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name SHA256SUMS.previous -print0 | sort -z | xargs -0 sha256sum) > release-assets/SHA256SUMS
           rm -f release-assets/SHA256SUMS.previous
 
@@ -497,6 +538,7 @@ jobs:
 
           ### OpenWrt 安装包
           - x86_64：IPK（OpenWrt 24.10.3）与 APKv3（OpenWrt 25.12.6）
+          - ARM 32 位 ARMv5：IPK（OpenWrt 24.10.3 kirkwood/generic，arm_xscale）
           - ARM64：IPK（OpenWrt 24.10.3 armsr/armv8，aarch64_generic）
           - ARMv7：IPK（OpenWrt 24.10.3 armsr/armv7，arm_cortex-a15_neon-vfpv4）
           - LuCI 插件为架构无关包，随 x86_64 IPK/APKv3 一并提供
@@ -505,7 +547,7 @@ jobs:
           ### 验收状态
           - Kiddin OpenWrt 23.05 x86_64：用户实际设备安装、LuCI 页面及功能验收通过
           - x86_64、ARMv5、ARMv7、ARM64 Linux：CI 交叉编译通过后发布
-          - OpenWrt 24.10.3 x86_64、ARM64、ARMv7 IPK：CI 构建、包元数据及 ELF 架构检查通过后发布
+          - OpenWrt 24.10.3 x86_64、ARMv5、ARM64、ARMv7 IPK：CI 构建、包元数据及 ELF 架构检查通过后发布
           - OpenWrt 25.12.6 x86_64 APKv3：CI 构建及包结构验证通过
           - ARM 设备没有进行真实硬件验收，不宣称已实机测试
 

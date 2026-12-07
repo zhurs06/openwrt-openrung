@@ -15,6 +15,7 @@ OpenRung 是网络连接客户端及 LuCI 管理插件。本分支用于 **多�
 | OpenWrt 25.12.6 x86_64 | CI 构建通过 | SDK 原生 APKv3，客户端架构 x86_64，LuCI 架构 noarch |
 | Linux amd64 | CI 交叉编译通过 | 独立客户端二进制 |
 | Linux ARMv5 / ARMv7 / ARM64 | CI 交叉编译通过 | 分别提供 ARMv5、ARMv7 32 位及 AArch64 客户端；无真实 ARM 设备验收 |
+| OpenWrt 24.10.3 ARMv5 | CI 构建及包检查通过 | kirkwood/generic，arm_xscale IPK |
 | OpenWrt 24.10.3 ARM64 | CI 构建及包检查通过 | armsr/armv8，aarch64_generic IPK |
 | OpenWrt 24.10.3 ARMv7 | CI 构建及包检查通过 | armsr/armv7，arm_cortex-a15_neon-vfpv4 IPK |
 
@@ -27,6 +28,7 @@ OpenRung 是网络连接客户端及 LuCI 管理插件。本分支用于 **多�
 | 包管理器 | 客户端 | LuCI 插件 |
 |---|---|---|
 | opkg / IPK x86_64 | `openrung-client_x86_64.ipk` | `luci-app-openrung_all.ipk` |
+| opkg / IPK ARMv5 | `openrung-client_arm_xscale.ipk` | `luci-app-openrung_all.ipk` |
 | opkg / IPK ARM64 | `openrung-client_aarch64_generic.ipk` | `luci-app-openrung_all.ipk` |
 | opkg / IPK ARMv7 | `openrung-client_arm_cortex-a15_neon-vfpv4.ipk` | `luci-app-openrung_all.ipk` |
 | apk / APKv3 | `openrung-client_x86_64.apk` | `luci-app-openrung_all.apk` |
@@ -120,7 +122,7 @@ apk del luci-app-openrung openrung-client
 3. 发布提交信息包含 `[release-universal]` 标记。
 4. 工作流先执行 Linux amd64、OpenWrt 24.10.3 IPK、OpenWrt 25.12.6 APKv3 构建与验证。
 5. 所有构建任务成功后，自动整理包文件、生成 SHA256SUMS、源码压缩包，并创建独立 GitHub Release。
-6. 如果目标 Tag 或 Release 已存在，发布任务会停止，不覆盖既有内容。
+6. 如果目标 Universal Release 已存在，工作流只追加 ARM 资产并刷新校验清单；不会改动原有 x86_64 资产，也不会覆盖原专版 Release。
 
 本次 1.2.6 发布使用 Tag `openrung-universal-v1.2.6`。未来发布新版本时，需要同步更新工作流中的版本发布标题和 Tag 规则。
 
