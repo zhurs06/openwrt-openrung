@@ -44,7 +44,7 @@ else
   armv7l|armv7*)
    [ "$RELEASE" = 24.10.3 ] || die "ARMv7 IPK 当前仅适用于 OpenWrt 24.10.3。"
    hasarch arm_cortex-a15_neon-vfpv4 || die "设备未声明 arm_cortex-a15_neon-vfpv4 ABI。"; CLIENT=openrung-client_arm_cortex-a15_neon-vfpv4.ipk ;;
-  armv5*|armv6*)
+  armv5*)
    [ "$RELEASE" = 24.10.3 ] || die "ARMv5 IPK 当前仅适用于 OpenWrt 24.10.3。"
    hasarch arm_xscale || die "设备未声明 arm_xscale ABI。"; CLIENT=openrung-client_arm_xscale.ipk ;;
   *) die "暂不支持 CPU 架构 $MACHINE。" ;;
