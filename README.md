@@ -26,10 +26,16 @@ OpenRung 是网络连接客户端及 LuCI 管理插件。当前默认正式安�
 在 OpenWrt 设备上以 root 身份执行下面这一条命令：
 
 ```sh
-wget -O- https://raw.githubusercontent.com/mengxianbo/openwrt-openrung/main/install.sh | sh
+wget -O /tmp/openrung-install.sh https://raw.githubusercontent.com/mengxianbo/openwrt-openrung/main/install.sh && sh /tmp/openrung-install.sh
 ```
 
-安装器会自动识别 CPU、固件版本、opkg/APKv3 及设备声明的 ABI，从 GitHub Latest 正式 Universal Release 选择对应客户端和 LuCI 包，下载后逐个校验 SHA256，再执行安装和服务启动。也支持用 `curl` 或 OpenWrt 自带的 `uclient-fetch` 下载脚本；如果设备没有 `wget`，可先安装下载工具再执行。
+安装器会自动识别 CPU、固件版本、opkg/APKv3 及设备声明的 ABI，从 GitHub Latest 正式 Universal Release 选择对应客户端和 LuCI 包，下载后逐个校验 SHA256，再执行安装和服务启动。若设备已有 curl，也可以使用：
+
+```sh
+curl -fL https://raw.githubusercontent.com/mengxianbo/openwrt-openrung/main/install.sh -o /tmp/openrung-install.sh && sh /tmp/openrung-install.sh
+```
+
+脚本本身也支持 OpenWrt 自带的 `uclient-fetch` 下载 Release 资产。
 
 当前自动安装范围严格按已构建/验收资产限制：
 
