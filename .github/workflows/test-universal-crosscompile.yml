@@ -255,8 +255,8 @@ jobs:
           CLIENT_ROOT="$RUNNER_TEMP/openrung-client-root"
           LUCI_ROOT="$RUNNER_TEMP/luci-app-openrung-root"
           mkdir -p "$CLIENT_ROOT" "$LUCI_ROOT"
-          "$APK_TOOL" extract --destination "$CLIENT_ROOT" "$APK"
-          "$APK_TOOL" extract --destination "$LUCI_ROOT" "$LUCI_APK"
+          "$APK_TOOL" --allow-untrusted extract --destination "$CLIENT_ROOT" "$APK"
+          "$APK_TOOL" --allow-untrusted extract --destination "$LUCI_ROOT" "$LUCI_APK"
           for path in \
             usr/libexec/openrung-client.bin \
             usr/bin/openrung-client \
