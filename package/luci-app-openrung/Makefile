@@ -6,8 +6,6 @@ PKG_RELEASE:=2
 
 include $(INCLUDE_DIR)/package.mk
 
-# Keep architecture-independent LuCI files installable on every target.
-PKGARCH:=all
 
 define Package/luci-app-openrung
   SECTION:=luci
@@ -16,6 +14,7 @@ define Package/luci-app-openrung
   TITLE:=OpenRung LuCI application
   DEPENDS:=+luci-base +openrung-client
   LICENSE:=GPL-3.0-or-later
+  PKGARCH:=all
 endef
 
 define Package/luci-app-openrung/description
