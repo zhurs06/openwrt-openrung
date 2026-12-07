@@ -43,6 +43,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y file python3
 
+      - name: Test read-only target probe
+        run: sh scripts/test_detect_universal_target.sh
+
       - name: Set Go
         uses: actions/setup-go@v5
         with:
