@@ -1,6 +1,6 @@
 #!/bin/sh
 # Keep OpenRung's direct-WAN mark out of PassWall OUTPUT proxying.
-# Supports the official nftables PassWall chains and legacy iptables chains.
+# Supports nftables and legacy iptables PassWall chain layouts.
 # Only manages rules carrying our ownership comment; never changes routing policy.
 set -u
 
@@ -59,7 +59,8 @@ iptables_has_mark_rule() {
     table="$1"
     chain="$2"
     "$IPTABLES" -t "$table" -S "$chain" 2>/dev/null |
-        grep -Eq -- "-m mark --mark (0x0*4f52|20306)(/0xffffffff)? .* -j RETURN"
+        grep -E -- "-m mark --mark (0x0*4f52|20306)(/0xffffffff)?" |
+        grep -q -- "-j RETURN"
 }
 
 iptables_ensure_chain() {
@@ -126,7 +127,6 @@ case "${1:-watch}" in
         trap 'exit 0' INT TERM
         while :; do
             ensure_rules
-            # PassWall may flush/recreate its private chains during restart.
             sleep 1
         done
         ;;
