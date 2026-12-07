@@ -1,0 +1,101 @@
+name: Universal architecture cross-compile validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/universal-arch-adapter
+    paths:
+      - "scripts/**"
+      - ".github/workflows/test-universal-crosscompile.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: universal-crosscompile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cross-compile:
+    name: Linux/${{ matrix.goarch }}${{ matrix.goarm && format(' GOARM={0}', matrix.goarm) || '' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goarch: amd64
+            goarm: ""
+            expected_elf: "x86-64"
+          - goarch: arm64
+            goarm: ""
+            expected_elf: "ARM aarch64"
+          - goarch: arm
+            goarm: "7"
+            expected_elf: "ARM"
+
+    steps:
+      - name: Checkout packaging repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y file python3
+
+      - name: Set Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.5"
+          cache: false
+
+      - name: Checkout pinned official OpenRung source
+        run: |
+          set -eux
+          git init upstream
+          git -C upstream remote add origin https://github.com/openrung/openrung.git
+          git -C upstream fetch --depth 1 origin 9240c6aa1224dc39f998dbcd45a8f7974b1973c1
+          git -C upstream checkout --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = "9240c6aa1224dc39f998dbcd45a8f7974b1973c1"
+
+      - name: Apply the same pinned Linux compatibility patch as the formal baseline
+        run: |
+          set -eux
+          python3 scripts/patch_openrung_linux_direct.py upstream
+          cd upstream
+          gofmt -w \
+            cmd/client/host.go \
+            cmd/client/headless.go \
+            cmd/client/tui.go \
+            cmd/client/socket_protection_linux.go \
+            cmd/client/socket_protection_other.go \
+            cmd/client/socket_protection_linux_test.go \
+            cmd/client/singbox_socket_mark_linux_test.go \
+            internal/enginepunch/enginepunch.go \
+            internal/punch/session.go \
+            internal/punch/socket_protection.go \
+            internal/punch/socket_protection_other.go \
+            internal/punch/socket_protection_test.go \
+            connectcore/client/singbox_config.go \
+            connectcore/client/singbox_config_test.go
+
+      - name: Cross-compile OpenRung client
+        working-directory: upstream
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
+        run: |
+          set -eux
+          go version
+          go env GOOS GOARCH GOARM CGO_ENABLED
+          go build \
+            -trimpath \
+            -tags 'with_utls,with_external_windivert' \
+            -ldflags='-s -w' \
+            -o "../openrung-client-linux-${GOARCH}${GOARM:+v$GOARM}" \
+            ./cmd/client
+          file "../openrung-client-linux-${GOARCH}${GOARM:+v$GOARM}"
+          test -s "../openrung-client-linux-${GOARCH}${GOARM:+v$GOARM}"
+          file "../openrung-client-linux-${GOARCH}${GOARM:+v$GOARM}" | grep -F "${{ matrix.expected_elf }}"
