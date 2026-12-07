@@ -270,7 +270,50 @@ jobs:
             "$APK_TOOL" adbdump "$package" | tee "$RUNNER_TEMP/$(basename "$package").metadata"
           done
           grep -q 'openrung-client' "$RUNNER_TEMP/$(basename "$APK").metadata"
-          grep -q 'arch = x86_64' "$RUNNER_TEMP/$(basename "$APK").metadata"
+          grep -Eq '^[[:space:]]*arch:[[:space:]]*x86_64
+          grep -q 'luci-app-openrung' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
+          grep -Eq '^[[:space:]]*arch:[[:space:]]*all
+
+
+      - name: Upload verified APKv3 package
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: openrung-apkv3-openwrt-25.12.6-x86_64
+          path: |
+            openwrt-sdk-*/bin/packages/x86_64/*/openrung-client-*.apk
+            openwrt-sdk-*/bin/packages/x86_64/*/luci-app-openrung-*.apk
+          if-no-files-found: error
+          retention-days: 7
+ "$RUNNER_TEMP/$(basename "$APK").metadata"
+          grep -q 'luci-app-openrung' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
+          grep -q 'arch = all' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
+
+
+      - name: Upload verified APKv3 package
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: openrung-apkv3-openwrt-25.12.6-x86_64
+          path: |
+            openwrt-sdk-*/bin/packages/x86_64/*/openrung-client-*.apk
+            openwrt-sdk-*/bin/packages/x86_64/*/luci-app-openrung-*.apk
+          if-no-files-found: error
+          retention-days: 7
+ "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
+
+
+      - name: Upload verified APKv3 package
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: openrung-apkv3-openwrt-25.12.6-x86_64
+          path: |
+            openwrt-sdk-*/bin/packages/x86_64/*/openrung-client-*.apk
+            openwrt-sdk-*/bin/packages/x86_64/*/luci-app-openrung-*.apk
+          if-no-files-found: error
+          retention-days: 7
+ "$RUNNER_TEMP/$(basename "$APK").metadata"
           grep -q 'luci-app-openrung' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
           grep -q 'arch = all' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
 
