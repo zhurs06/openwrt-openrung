@@ -7,6 +7,14 @@ CLIENT="$ROOT/package/openrung-client/Makefile"
 LUCI="$ROOT/package/luci-app-openrung/Makefile"
 
 [ -s "$CLIENT" ] && [ -s "$LUCI" ]
+for asset in openrung-client-wrapper openrung-passwall-guard openrung.config openrung.init LICENSE THIRD_PARTY_NOTICES.md COPYRIGHT.md DISTRIBUTION-NOTICE-ADDENDUM.md; do
+    [ -s "$ROOT/package/openrung-client/files/$asset" ] || {
+        echo "FAIL: missing SDK package payload file: $asset" >&2
+        exit 1
+    }
+done
+grep -q '$(DL_DIR)/openrung-client.bin' "$CLIENT"
+grep -q '$(INSTALL_BIN) $(DL_DIR)/openrung-client.bin' "$CLIENT"
 grep -q '$(eval $(call BuildPackage,openrung-client))' "$CLIENT"
 grep -q 'PKGARCH:=all' "$LUCI"
 # The client must inherit the selected SDK target architecture.
