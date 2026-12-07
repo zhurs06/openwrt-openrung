@@ -16,5 +16,5 @@ if grep -Eq '^[[:space:]]*PKGARCH[[:space:]]*[:?+]?=' "$CLIENT"; then
 fi
 # LuCI is intentionally architecture-independent; preserve its package identity.
 grep -q 'Package/luci-app-openrung' "$LUCI"
-grep -q 'Depends:=+luci-base +openrung-client' "$LUCI"
+grep -q 'DEPENDS:=+luci-base +openrung-client' "$LUCI"
 echo "PASS: client package inherits SDK target architecture; LuCI remains Architecture: all"
