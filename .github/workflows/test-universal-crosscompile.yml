@@ -12,6 +12,7 @@ on:
       - ".github/workflows/test-universal-crosscompile.yml"
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -99,7 +100,7 @@ jobs:
           name: openrung-client-linux-${{ matrix.goarch }}
           path: openrung-client-linux-${{ matrix.goarch }}
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 14
 
   package-openwrt-sdk:
     name: Build native OpenWrt 24.10.3 x86_64 IPK
@@ -279,3 +280,120 @@ jobs:
             openwrt-sdk-*/bin/packages/x86_64/*/luci-app-openrung-*.apk
           if-no-files-found: error
           retention-days: 7
+
+
+  release-universal:
+    name: Publish OpenRung Universal 1.2.6
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/universal-arch-adapter' && contains(github.event.head_commit.message, '[release-universal]') }}
+    needs:
+      - cross-compile
+      - package-openwrt-sdk
+      - package-openwrt-apkv3
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout exact release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Download all verified build artifacts from this run
+        uses: actions/download-artifact@v4
+        with:
+          pattern: openrung-*
+          path: release-artifacts
+          merge-multiple: false
+
+      - name: Validate package versions and prepare release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^PKG_VERSION:=//p' package/openrung-client/Makefile | head -n1)"
+          CLIENT_RELEASE="$(sed -n 's/^PKG_RELEASE:=//p' package/openrung-client/Makefile | head -n1)"
+          LUCI_VERSION="$(sed -n 's/^PKG_VERSION:=//p' package/luci-app-openrung/Makefile | head -n1)"
+          LUCI_RELEASE="$(sed -n 's/^PKG_RELEASE:=//p' package/luci-app-openrung/Makefile | head -n1)"
+          test "$VERSION" = "1.2.6"
+          test "$LUCI_VERSION" = "$VERSION"
+          test "$CLIENT_RELEASE" = "1"
+          test "$LUCI_RELEASE" = "1"
+          EXPECTED_VERSION="${VERSION}-r${CLIENT_RELEASE}"
+          TAG="openrung-universal-v${VERSION}"
+          test "$GITHUB_REF" = "refs/heads/feature/universal-arch-adapter"
+          git fetch origin feature/universal-arch-adapter
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/feature/universal-arch-adapter
+
+          CLIENT_IPK="$(find release-artifacts/openrung-ipk-openwrt-24.10.3-x86_64 -type f -name 'openrung-client_*.ipk' -print -quit)"
+          LUCI_IPK="$(find release-artifacts/openrung-ipk-openwrt-24.10.3-x86_64 -type f -name 'luci-app-openrung_*.ipk' -print -quit)"
+          CLIENT_APK="$(find release-artifacts/openrung-apkv3-openwrt-25.12.6-x86_64 -type f -name 'openrung-client-*.apk' -print -quit)"
+          LUCI_APK="$(find release-artifacts/openrung-apkv3-openwrt-25.12.6-x86_64 -type f -name 'luci-app-openrung-*.apk' -print -quit)"
+          LINUX_BIN="$(find release-artifacts/openrung-client-linux-amd64 -type f -name 'openrung-client-linux-amd64' -print -quit)"
+          for file in "$CLIENT_IPK" "$LUCI_IPK" "$CLIENT_APK" "$LUCI_APK" "$LINUX_BIN"; do
+            test -n "$file" && test -s "$file"
+          done
+
+          mkdir -p release-assets
+          cp "$CLIENT_IPK" release-assets/openrung-client_x86_64.ipk
+          cp "$LUCI_IPK" release-assets/luci-app-openrung_all.ipk
+          cp "$CLIENT_APK" release-assets/openrung-client_x86_64.apk
+          cp "$LUCI_APK" release-assets/luci-app-openrung_all.apk
+          cp "$LINUX_BIN" release-assets/openrung-client-linux-amd64
+
+          tar -xOzf release-assets/openrung-client_x86_64.ipk ./control.tar.gz | tar -xzOf - ./control > client.control
+          tar -xOzf release-assets/luci-app-openrung_all.ipk ./control.tar.gz | tar -xzOf - ./control > luci.control
+          grep -Fx 'Package: openrung-client' client.control
+          grep -Fx "Version: $EXPECTED_VERSION" client.control
+          grep -Fx 'Architecture: x86_64' client.control
+          grep -Fx 'Package: luci-app-openrung' luci.control
+          grep -Fx "Version: ${VERSION}-r${LUCI_RELEASE}" luci.control
+          grep -Fx 'Architecture: all' luci.control
+
+          file release-assets/openrung-client-linux-amd64 | grep -F 'ELF 64-bit'
+          sha256sum release-assets/* > release-assets/SHA256SUMS
+          git archive --format=tar.gz --prefix="openrung-universal-${VERSION}/" "$GITHUB_SHA" > "release-assets/openrung-universal-${VERSION}-source.tar.gz"
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists: $TAG" >&2
+            exit 1
+          fi
+          if git ls-remote --tags origin "refs/tags/$TAG" | grep -q .; then
+            echo "Tag already exists: $TAG" >&2
+            exit 1
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Publish GitHub Release without replacing the original release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ github.token }}
+          tag_name: openrung-universal-v1.2.6
+          target_commitish: ${{ github.sha }}
+          name: OpenRung Universal 1.2.6
+          draft: false
+          prerelease: false
+          make_latest: false
+          fail_on_unmatched_files: true
+          files: release-assets/*
+          body: |
+            ## OpenRung 通用版 1.2.6
+
+            本版本独立于原有的 OpenWrt 24.10.3 x86_64 专版发布，不覆盖、不移动原正式版 Tag 或 Release。
+
+            ### 发布产物
+            - OpenWrt 24.10.3 x86_64：IPK 客户端与 LuCI 插件
+            - OpenWrt 25.12.6 x86_64：APKv3 客户端与 LuCI 插件
+            - Linux amd64：客户端二进制
+            - SHA256SUMS：全部发布文件校验值
+            - source tarball：本次发布源码
+
+            ### 验收状态
+            - Kiddin OpenWrt 23.05 x86_64：用户实际设备安装、LuCI 页面及功能验收通过
+            - OpenWrt 24.10.3 x86_64 IPK：CI 构建与包结构验证通过
+            - OpenWrt 25.12.6 x86_64 APKv3：CI 构建与包结构验证通过
+            - ARM/ARM64/ARMv7 适配代码保留，但本次没有进行真实设备测试，也不作为本次发布二进制目标
+
+            本次发布仅从 feature/universal-arch-adapter 分支产生。正式版 main 分支及原有 Release 保持不变。
