@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-openrung
 PKG_VERSION:=1.2.5
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKGARCH:=all
 
 include $(INCLUDE_DIR)/package.mk
@@ -23,6 +23,7 @@ endef
 define Build/Prepare
 	mkdir -p $(PKG_BUILD_DIR)
 	$(CP) ./controller.lua ./openrung.lua $(PKG_BUILD_DIR)/
+	$(CP) ../openrung-client/files/LICENSE $(PKG_BUILD_DIR)/LICENSE
 endef
 
 define Build/Compile
@@ -34,7 +35,7 @@ define Package/luci-app-openrung/install
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/controller.lua $(1)/usr/lib/lua/luci/controller/openrung.lua
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/openrung.lua $(1)/usr/lib/lua/luci/model/cbi/openrung/main.lua
 	$(INSTALL_DIR) $(1)/usr/share/licenses/luci-app-openrung
-	$(INSTALL_DATA) $(TOPDIR)/LICENSE $(1)/usr/share/licenses/luci-app-openrung/LICENSE
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/LICENSE $(1)/usr/share/licenses/luci-app-openrung/LICENSE
 endef
 
 $(eval $(call BuildPackage,luci-app-openrung))
