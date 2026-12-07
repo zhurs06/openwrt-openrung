@@ -40,10 +40,12 @@ entry.
   preserve this.
 - The existing formal `.github/workflows/build.yml` manually assembles an
   x86_64 IPK and is deliberately not reused as a universal package builder.
-- The current SDK Makefile references `./files/` while the repository tree
-  does not currently contain that directory. Its SDK build path therefore
-  needs a separate completeness repair before it can be used as an actual
-  SDK packaging entry point.
+- The SDK package now has a `files/` payload directory containing its
+  wrapper, service, config, PassWall guard and license notices. The Makefile
+  requires a prebuilt target-specific binary at
+  `$(DL_DIR)/openrung-client.bin` and stages it into the package build tree.
+  This makes the package payload explicit, but a real SDK build is still
+  required to validate the SDK integration and resulting control metadata.
 - The formal x86_64 release workflow remains main-only and unchanged.
 
 ## Validation gates before claiming support
@@ -62,3 +64,15 @@ entry.
    combination to the supported matrix.
 
 Until these gates pass, the compatibility matrix remains experimental.
+
+
+## SDK package payload staging
+
+The client package Makefile now consumes a prebuilt executable from
+`$(DL_DIR)/openrung-client.bin`. The universal build pipeline must first
+cross-compile the pinned upstream source for the exact SDK target ABI, copy
+that executable into the SDK download directory under this name, and then
+invoke the SDK package build. If the binary is absent, package preparation
+fails with an explicit error instead of producing an incomplete package.
+The Makefile deliberately does not choose or hard-code the target package
+architecture; the SDK remains responsible for that metadata.
