@@ -159,20 +159,31 @@ jobs:
           test -s sdk-input/openrung-client-linux-amd64
           mkdir -p "$SDK_DIR/dl"
           install -m 0755 sdk-input/openrung-client-linux-amd64 "$SDK_DIR/dl/openrung-client.bin"
-          mkdir -p "$SDK_DIR/package/openrung-client"
+          mkdir -p "$SDK_DIR/package/openrung-client" "$SDK_DIR/package/luci-app-openrung"
           cp -a package/openrung-client/. "$SDK_DIR/package/openrung-client/"
+          cp -a package/luci-app-openrung/. "$SDK_DIR/package/luci-app-openrung/"
           make -C "$SDK_DIR" defconfig
-          make -C "$SDK_DIR" package/openrung-client/compile V=s
+          make -C "$SDK_DIR" package/openrung-client/compile package/luci-app-openrung/compile V=s
           mapfile -t IPKS < <(find "$SDK_DIR/bin/packages" -type f -name 'openrung-client_*.ipk' -print)
+          mapfile -t LUCI_IPKS < <(find "$SDK_DIR/bin/packages" -type f -name 'luci-app-openrung_*.ipk' -print)
           test "${#IPKS[@]}" -eq 1
+          test "${#LUCI_IPKS[@]}" -eq 1
           IPK="${IPKS[0]}"
+          LUCI_IPK="${LUCI_IPKS[0]}"
           echo "Built package: $IPK"
-          tar -tzf "$IPK" | tee "$RUNNER_TEMP/openrung-ipk-members"
-          grep -Fx './debian-binary' "$RUNNER_TEMP/openrung-ipk-members"
-          grep -Fx './control.tar.gz' "$RUNNER_TEMP/openrung-ipk-members"
-          grep -Fx './data.tar.gz' "$RUNNER_TEMP/openrung-ipk-members"
+          echo "Built LuCI package: $LUCI_IPK"
+          for package in "$IPK" "$LUCI_IPK"; do
+            tar -tzf "$package" | tee "$RUNNER_TEMP/$(basename "$package").members"
+            members="$RUNNER_TEMP/$(basename "$package").members"
+            grep -Fx './debian-binary' "$members"
+            grep -Fx './control.tar.gz' "$members"
+            grep -Fx './data.tar.gz' "$members"
+            tar -xOzf "$package" ./control.tar.gz | tar -xzOf - ./control
+          done
           tar -xOzf "$IPK" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/openrung-control"
           grep -Fx 'Architecture: x86_64' "$RUNNER_TEMP/openrung-control"
+          tar -xOzf "$LUCI_IPK" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/openrung-luci-control"
+          grep -Fx 'Architecture: all' "$RUNNER_TEMP/openrung-luci-control"
           tar -xOzf "$IPK" ./data.tar.gz | tar -tzf - | tee "$RUNNER_TEMP/openrung-files"
           for path in \
             ./usr/libexec/openrung-client.bin \
@@ -183,14 +194,18 @@ jobs:
             ./usr/share/openrung/LICENSE; do
             grep -Fx "$path" "$RUNNER_TEMP/openrung-files"
           done
+          tar -xOzf "$LUCI_IPK" ./data.tar.gz | tar -tzf - | tee "$RUNNER_TEMP/openrung-luci-files"
+          grep -Fx './usr/lib/lua/luci/controller/openrung.lua' "$RUNNER_TEMP/openrung-luci-files"
+          grep -Fx './usr/lib/lua/luci/model/cbi/openrung/main.lua' "$RUNNER_TEMP/openrung-luci-files"
 
       - name: Upload verified IPK package
         uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: openrung-client-ipk-openwrt-24.10.3-x86_64
+          name: openrung-ipk-openwrt-24.10.3-x86_64
           path: |
             openwrt-sdk-*/bin/packages/x86_64/*/openrung-client_*.ipk
+            openwrt-sdk-*/bin/packages/x86_64/*/luci-app-openrung_*.ipk
           if-no-files-found: error
           retention-days: 7
 
@@ -231,38 +246,48 @@ jobs:
           test -s sdk-input/openrung-client-linux-amd64
           mkdir -p "$SDK_DIR/dl"
           install -m 0755 sdk-input/openrung-client-linux-amd64 "$SDK_DIR/dl/openrung-client.bin"
-          mkdir -p "$SDK_DIR/package/openrung-client"
+          mkdir -p "$SDK_DIR/package/openrung-client" "$SDK_DIR/package/luci-app-openrung"
           cp -a package/openrung-client/. "$SDK_DIR/package/openrung-client/"
+          cp -a package/luci-app-openrung/. "$SDK_DIR/package/luci-app-openrung/"
           make -C "$SDK_DIR" defconfig
-          make -C "$SDK_DIR" package/openrung-client/compile V=s
+          make -C "$SDK_DIR" package/openrung-client/compile package/luci-app-openrung/compile V=s
           mapfile -t APKS < <(find "$SDK_DIR/bin/packages" -type f -name 'openrung-client-*.apk' -print)
+          mapfile -t LUCI_APKS < <(find "$SDK_DIR/bin/packages" -type f -name 'luci-app-openrung-*.apk' -print)
           test "${#APKS[@]}" -eq 1
+          test "${#LUCI_APKS[@]}" -eq 1
           APK="${APKS[0]}"
-          echo "Built package: $APK"
-          MAGIC="$(od -An -tx1 -N3 "$APK" | tr -d ' \n')"
-          test "$MAGIC" = "414442"
-          HEADER="$(od -An -tx1 -j3 -N1 "$APK" | tr -d ' \n')"
-          case "$HEADER" in
-            2e|64) ;;
-            63)
-              test "$(stat -c %s "$APK")" -ge 6
-              COMPRESSION="$(od -An -tx1 -j4 -N1 "$APK" | tr -d ' \n')"
-              case "$COMPRESSION" in 00|01|02) ;; *) echo "Invalid ADB compression header" >&2; exit 1 ;; esac
-              ;;
-            *) echo "Not a valid APKv3 ADB header" >&2; exit 1 ;;
-          esac
+          LUCI_APK="${LUCI_APKS[0]}"
           APK_TOOL="$(find "$SDK_DIR/staging_dir/host" -type f -name apk -perm -111 -print -quit)"
           test -n "$APK_TOOL"
-          "$APK_TOOL" adbdump "$APK" | tee "$RUNNER_TEMP/openrung-apkv3-metadata"
-          grep -q 'openrung-client' "$RUNNER_TEMP/openrung-apkv3-metadata"
+          for package in "$APK" "$LUCI_APK"; do
+            echo "Built package: $package"
+            MAGIC="$(od -An -tx1 -N3 "$package" | tr -d ' \n')"
+            test "$MAGIC" = "414442"
+            HEADER="$(od -An -tx1 -j3 -N1 "$package" | tr -d ' \n')"
+            case "$HEADER" in
+              2e|64) ;;
+              63)
+                test "$(stat -c %s "$package")" -ge 6
+                COMPRESSION="$(od -An -tx1 -j4 -N1 "$package" | tr -d ' \n')"
+                case "$COMPRESSION" in 00|01|02) ;; *) echo "Invalid ADB compression header" >&2; exit 1 ;; esac
+                ;;
+              *) echo "Not a valid APKv3 ADB header" >&2; exit 1 ;;
+            esac
+            "$APK_TOOL" adbdump "$package" | tee "$RUNNER_TEMP/$(basename "$package").metadata"
+          done
+          grep -q 'openrung-client' "$RUNNER_TEMP/$(basename "$APK").metadata"
+          grep -q 'arch = x86_64' "$RUNNER_TEMP/$(basename "$APK").metadata"
+          grep -q 'luci-app-openrung' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
+          grep -q 'arch = all' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
 
 
       - name: Upload verified APKv3 package
         uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: openrung-client-apkv3-openwrt-25.12.6-x86_64
+          name: openrung-apkv3-openwrt-25.12.6-x86_64
           path: |
             openwrt-sdk-*/bin/packages/x86_64/*/openrung-client-*.apk
+            openwrt-sdk-*/bin/packages/x86_64/*/luci-app-openrung-*.apk
           if-no-files-found: error
           retention-days: 7
