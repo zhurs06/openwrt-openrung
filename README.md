@@ -21,48 +21,141 @@ OpenRung 是网络连接客户端及 LuCI 管理插件。本分支用于 **多�
 
 适用部署场景包括 x86_64 主路由、旁路由、PVE LXC、虚拟机及实体机。具体固件是否兼容仍取决于其 OpenWrt 基础版本、包管理器及系统依赖。ARM IPK 仅适用于表中对应的包架构（arm_xscale、arm_cortex-a15_neon-vfpv4、aarch64_generic）；安装前请用 `opkg print-architecture` 核对，不能因为 CPU 同属 ARM 就跨架构安装。不要把 CI 构建验证理解为所有第三方固件都已逐一实机测试。
 
-## 下载
+## 官方 Release 安装（推荐）
 
-打开 [OpenRung Universal 1.2.6 Release](https://github.com/mengxianbo/openwrt-openrung/releases/tag/openrung-universal-v1.2.6)，按设备架构和包管理器下载对应的客户端包；LuCI 插件为架构无关包：
+**正式稳定版安装目标：** `OpenRung Universal 1.2.6`
 
-| 包管理器 | 客户端 | LuCI 插件 |
-|---|---|---|
-| opkg / IPK x86_64 | `openrung-client_x86_64.ipk` | `luci-app-openrung_all.ipk` |
-| opkg / IPK ARMv5 | `openrung-client_arm_xscale.ipk` | `luci-app-openrung_all.ipk` |
-| opkg / IPK ARM64 | `openrung-client_aarch64_generic.ipk` | `luci-app-openrung_all.ipk` |
-| opkg / IPK ARMv7 | `openrung-client_arm_cortex-a15_neon-vfpv4.ipk` | `luci-app-openrung_all.ipk` |
-| apk / APKv3 | `openrung-client_x86_64.apk` | `luci-app-openrung_all.apk` |
+Release 地址：
 
-同时下载 `SHA256SUMS`，在文件所在目录执行：
+- 下载页：<https://github.com/mengxianbo/openwrt-openrung/releases/tag/openrung-universal-v1.2.6>
+- 固定版本下载根地址：<https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6>
+- 校验文件：`SHA256SUMS`
 
-```sh
-sha256sum -c SHA256SUMS
-```
+以下命令直接从正式 Release 下载，不需要手动上传 IPK/APK。请先确认设备包管理器和架构，只执行与设备匹配的一组命令。**不要跨架构安装**。
 
-校验通过后再安装。
+### 1. OpenWrt / ImmortalWrt 等 opkg（IPK）
 
-## 安装
-
-### opkg / IPK
-
-将两个 IPK 上传到设备的 `/tmp` 目录后执行：
+先查看设备架构：
 
 ```sh
-opkg install /tmp/openrung-client_x86_64.ipk
-# ARM 设备请替换为 Release 中与 opkg print-architecture 匹配的 ARM 客户端 IPK
-opkg install /tmp/luci-app-openrung_all.ipk
+opkg print-architecture
+uname -m
 ```
 
-### apk / APKv3
-
-将两个 APK 上传到设备的 `/tmp` 目录后执行：
+#### x86_64（OpenWrt 24.10.3 IPK）
 
 ```sh
-apk add --allow-untrusted /tmp/openrung-client_x86_64.apk
-apk add --allow-untrusted /tmp/luci-app-openrung_all.apk
+cd /tmp
+BASE='https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6'
+wget -O SHA256SUMS "$BASE/SHA256SUMS"
+wget -O openrung-client_x86_64.ipk "$BASE/openrung-client_x86_64.ipk"
+wget -O luci-app-openrung_all.ipk "$BASE/luci-app-openrung_all.ipk"
+grep -E '  (openrung-client_x86_64\.ipk|luci-app-openrung_all\.ipk)$' SHA256SUMS | sha256sum -c -
+opkg install ./openrung-client_x86_64.ipk ./luci-app-openrung_all.ipk
 ```
 
-安装完成后刷新 LuCI 页面，在「服务」中打开 OpenRung。
+#### ARMv5（仅匹配 arm_xscale）
+
+适用于对应的 Kirkwood/generic 目标；先确认 `opkg print-architecture` 包含 `arm_xscale`。
+
+```sh
+cd /tmp
+BASE='https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6'
+wget -O SHA256SUMS "$BASE/SHA256SUMS"
+wget -O openrung-client_arm_xscale.ipk "$BASE/openrung-client_arm_xscale.ipk"
+wget -O luci-app-openrung_all.ipk "$BASE/luci-app-openrung_all.ipk"
+grep -E '  (openrung-client_arm_xscale\.ipk|luci-app-openrung_all\.ipk)$' SHA256SUMS | sha256sum -c -
+opkg install ./openrung-client_arm_xscale.ipk ./luci-app-openrung_all.ipk
+```
+
+#### ARMv7（仅匹配 arm_cortex-a15_neon-vfpv4）
+
+适用于对应的 armsr/armv7 目标；并非所有 32 位 ARMv7 设备都使用这个 ABI。
+
+```sh
+cd /tmp
+BASE='https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6'
+wget -O SHA256SUMS "$BASE/SHA256SUMS"
+wget -O openrung-client_arm_cortex-a15_neon-vfpv4.ipk "$BASE/openrung-client_arm_cortex-a15_neon-vfpv4.ipk"
+wget -O luci-app-openrung_all.ipk "$BASE/luci-app-openrung_all.ipk"
+grep -E '  (openrung-client_arm_cortex-a15_neon-vfpv4\.ipk|luci-app-openrung_all\.ipk)$' SHA256SUMS | sha256sum -c -
+opkg install ./openrung-client_arm_cortex-a15_neon-vfpv4.ipk ./luci-app-openrung_all.ipk
+```
+
+#### ARM64 / AArch64（仅匹配 aarch64_generic）
+
+适用于对应的 armsr/armv8 通用目标；先确认 `opkg print-architecture` 包含 `aarch64_generic`。
+
+```sh
+cd /tmp
+BASE='https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6'
+wget -O SHA256SUMS "$BASE/SHA256SUMS"
+wget -O openrung-client_aarch64_generic.ipk "$BASE/openrung-client_aarch64_generic.ipk"
+wget -O luci-app-openrung_all.ipk "$BASE/luci-app-openrung_all.ipk"
+grep -E '  (openrung-client_aarch64_generic\.ipk|luci-app-openrung_all\.ipk)$' SHA256SUMS | sha256sum -c -
+opkg install ./openrung-client_aarch64_generic.ipk ./luci-app-openrung_all.ipk
+```
+
+### 2. OpenWrt 25.12 APKv3（当前提供 x86_64）
+
+确认设备使用 apk，并查看架构：
+
+```sh
+apk --print-arch
+```
+
+仅对 x86_64 APKv3 设备执行：
+
+```sh
+cd /tmp
+BASE='https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6'
+wget -O SHA256SUMS "$BASE/SHA256SUMS"
+wget -O openrung-client_x86_64.apk "$BASE/openrung-client_x86_64.apk"
+wget -O luci-app-openrung_all.apk "$BASE/luci-app-openrung_all.apk"
+grep -E '  (openrung-client_x86_64\.apk|luci-app-openrung_all\.apk)$' SHA256SUMS | sha256sum -c -
+apk add --allow-untrusted ./openrung-client_x86_64.apk ./luci-app-openrung_all.apk
+```
+
+### 3. 安装完成后的检查
+
+```sh
+/etc/init.d/openrung enable
+/etc/init.d/openrung restart
+/etc/init.d/openrung status
+ubus call service list '{"name":"openrung"}'
+ss -lntp | grep ':44025'
+logread -e openrung | tail -80
+```
+
+刷新 LuCI 页面，在「服务」中打开 OpenRung。SOCKS5 监听地址固定为 `127.0.0.1:44025`。端口监听仅代表本地服务已启动，不代表远端代理节点可用；请再进行实际代理连通性测试。
+
+### 4. 升级
+
+使用与当前设备相同架构、相同包管理器的上述下载及校验命令，再执行对应的 `opkg install` 或 `apk add --allow-untrusted`。建议升级前备份配置：
+
+```sh
+cp -a /etc/config/openrung /etc/config/openrung.backup
+```
+
+### 5. 卸载
+
+opkg / IPK：
+
+```sh
+/etc/init.d/openrung stop
+/etc/init.d/openrung disable
+opkg remove luci-app-openrung openrung-client
+```
+
+apk / APKv3：
+
+```sh
+/etc/init.d/openrung stop
+/etc/init.d/openrung disable
+apk del luci-app-openrung openrung-client
+```
+
+卸载后配置文件 `/etc/config/openrung` 是否保留由用户决定；确认不再需要时再手动删除。不要直接删除运行目录或网络配置来代替包管理器卸载。
 
 ## 安装后检查
 
