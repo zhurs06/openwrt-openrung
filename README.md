@@ -1,54 +1,161 @@
-# OpenRung（OpenWrt 24.10.3 x86_64）
+# OpenRung Universal 1.2.6（正式稳定版）
 
-OpenRung 是面向 OpenWrt 的网络连接客户端与 LuCI 管理界面。本仓库是独立项目，当前只维护一个正式目标：**官方 OpenWrt 24.10.3 r28872-daca7c049b、x86_64/amd64、opkg/IPK**。
+OpenRung 是网络连接客户端及 LuCI 管理插件。当前默认正式安装目标为 **多架构通用版 Universal 1.2.6**，适配表中列出的 OpenWrt 版本、CPU 架构和包管理器；原有 x86_64 专版继续独立保留。
 
-## 一键安装
+> **当前 GitHub Latest 正式稳定版：** `openrung-universal-v1.2.6`
+>
+> 原有专版 `openrung-openwrt-24.10.3-x86_64-v1.2.6+515` 独立保留，不覆盖其 Tag、Release 或安装包。
 
-以 root 登录目标设备，直接执行这一条命令：
+## 支持与验收范围
+
+| 平台/目标 | 状态 | 说明 |
+|---|---|---|
+| Kiddin OpenWrt 23.05 x86_64 | **实际设备验收通过** | 用户已确认客户端、LuCI 插件、页面及功能正常 |
+| OpenWrt 24.10.3 x86_64 | CI 构建通过 | SDK 原生 IPK，客户端架构 x86_64，LuCI 架构 all |
+| OpenWrt 25.12.6 x86_64 | CI 构建通过 | SDK 原生 APKv3，客户端架构 x86_64，LuCI 架构 noarch |
+| Linux amd64 | CI 交叉编译通过 | 独立客户端二进制 |
+| Linux ARMv5 / ARMv7 / ARM64 | CI 交叉编译通过 | 分别提供 ARMv5、ARMv7 32 位及 AArch64 客户端；无真实 ARM 设备验收 |
+| OpenWrt 24.10.3 ARMv5 | CI 构建及包检查通过 | kirkwood/generic，arm_xscale IPK |
+| OpenWrt 24.10.3 ARM64 | CI 构建及包检查通过 | armsr/armv8，aarch64_generic IPK |
+| OpenWrt 24.10.3 ARMv7 | CI 构建及包检查通过 | armsr/armv7，arm_cortex-a15_neon-vfpv4 IPK |
+
+适用部署场景包括 x86_64 主路由、旁路由、PVE LXC、虚拟机及实体机。具体固件是否兼容仍取决于其 OpenWrt 基础版本、包管理器及系统依赖。ARM IPK 仅适用于表中对应的包架构（arm_xscale、arm_cortex-a15_neon-vfpv4、aarch64_generic）；安装前请用 `opkg print-architecture` 核对，不能因为 CPU 同属 ARM 就跨架构安装。不要把 CI 构建验证理解为所有第三方固件都已逐一实机测试。
+
+## 官方 Release 安装（推荐，默认安装目标）
+
+**正式稳定版安装目标：** `OpenRung Universal 1.2.6`
+
+Release 地址：
+
+- 下载页：<https://github.com/mengxianbo/openwrt-openrung/releases/tag/openrung-universal-v1.2.6>
+- 固定版本下载根地址：<https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6>
+- 校验文件：`SHA256SUMS`
+
+以下命令直接从正式 Release 下载，不需要手动上传 IPK/APK。请先确认设备包管理器和架构，只执行与设备匹配的一组命令。**不要跨架构安装**。
+
+### 1. OpenWrt / ImmortalWrt 等 opkg（IPK）
+
+先查看设备架构：
 
 ```sh
-rm -f /tmp/openrung-install.sh && wget -O /tmp/openrung-install.sh https://raw.githubusercontent.com/mengxianbo/openwrt-openrung/main/install.sh && sh /tmp/openrung-install.sh
+opkg print-architecture
+uname -m
 ```
 
-每次执行都会先删除本机旧安装脚本，再从仓库 main 分支重新下载当前版本的安装脚本，避免重复执行之前缓存的旧脚本。安装器自动检测系统与架构，从 GitHub 获取最新正式 Release，下载客户端和 LuCI 两个 IPK，校验 SHA256 后安装并启动服务。无需手动下载 IPK、填写版本号或解压文件。
-
-如果安装器报告可选软件源（例如 kenzo、small）更新失败，但核心官方源更新成功，会提示警告并继续；核心官方源更新失败时则停止安装。
-
-## 唯一支持范围
-
-| 项目 | 目标 |
-|---|---|
-| 固件 | OpenWrt 24.10.3 r28872-daca7c049b |
-| LuCI | openwrt-24.10，25.250.61039~923f8d9 |
-| CPU | x86_64 / amd64 |
-| 包管理器 | opkg |
-| 包格式 | IPK |
-| 客户端包架构 | x86_64 |
-| LuCI 包架构 | all（架构无关） |
-| SOCKS5 | 固定 127.0.0.1:44025 |
-
-主路由、旁路由、PVE LXC、x86_64 实体机共用同一组 IPK，不按部署角色拆包。ARM/ARM64/ARMv7、APK、其他 OpenWrt 版本以及 ImmortalWrt、iStoreOS、LEDE、KWRT、X-WRT 均不在当前支持范围。
-
-## 固定网络边界
-
-- SOCKS5 固定监听 `127.0.0.1:44025`，LuCI 不提供端口修改。VLESS TCP 与 UDP Socket 使用 `SO_MARK=0x4f52`（十进制 20306），与本机策略路由标记保持一致。
-- DNS 服务器配置由服务环境变量传递给客户端。
-- Linux VLESS TCP 与 UDP 打洞 Socket 必须实际设置 `SO_MARK=0x4f52`。
-- `SO_MARK` 设置失败时拒绝未保护连接（Fail Closed）。
-- 安装后仅在检测到 PassWall 时，由独立守护进程向 `inet passwall` 的 `PSW_OUTPUT_MANGLE` 和 `PSW_OUTPUT_NAT` 链添加 `meta mark 0x4f52 return`，防止 OpenRung 的 VLESS 连接被 PassWall 二次代理；守护进程会在 PassWall 重建链后自动补回。它不修改网关、DHCP、NAT 或策略路由，也不停止 PassWall。卸载 OpenRung 时只清理由 OpenRung 自己添加且带专属 comment 的规则；单独停止服务时保留该 bypass 规则，不影响其他流量。
-
-## PassWall 兼容与自动恢复
-
-检测到 PassWall 的 `inet passwall` 表和 OUTPUT 链时，OpenRung 会自动插入 `meta mark 0x4f52 return`。守护进程每秒检查一次，因此 PassWall 重启/防火墙重载清空并重建链后，通常在 1 秒内补回。未安装 PassWall 时不创建规则、不影响 OpenRung。该机制不改写 PassWall 文件，也不修改现有 `ip rule`/路由表；设备必须已有与 `fwmark 0x4f52` 对应的直连策略路由。
-
-检查守护进程与规则：
+#### x86_64（OpenWrt 24.10.3 IPK）
 
 ```sh
+cd /tmp
+BASE='https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6'
+wget -O SHA256SUMS "$BASE/SHA256SUMS"
+wget -O openrung-client_x86_64.ipk "$BASE/openrung-client_x86_64.ipk"
+wget -O luci-app-openrung_all.ipk "$BASE/luci-app-openrung_all.ipk"
+grep -E '  (openrung-client_x86_64\.ipk|luci-app-openrung_all\.ipk)$' SHA256SUMS | sha256sum -c -
+opkg install ./openrung-client_x86_64.ipk ./luci-app-openrung_all.ipk
+```
+
+#### ARMv5（仅匹配 arm_xscale）
+
+适用于对应的 Kirkwood/generic 目标；先确认 `opkg print-architecture` 包含 `arm_xscale`。
+
+```sh
+cd /tmp
+BASE='https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6'
+wget -O SHA256SUMS "$BASE/SHA256SUMS"
+wget -O openrung-client_arm_xscale.ipk "$BASE/openrung-client_arm_xscale.ipk"
+wget -O luci-app-openrung_all.ipk "$BASE/luci-app-openrung_all.ipk"
+grep -E '  (openrung-client_arm_xscale\.ipk|luci-app-openrung_all\.ipk)$' SHA256SUMS | sha256sum -c -
+opkg install ./openrung-client_arm_xscale.ipk ./luci-app-openrung_all.ipk
+```
+
+#### ARMv7（仅匹配 arm_cortex-a15_neon-vfpv4）
+
+适用于对应的 armsr/armv7 目标；并非所有 32 位 ARMv7 设备都使用这个 ABI。
+
+```sh
+cd /tmp
+BASE='https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6'
+wget -O SHA256SUMS "$BASE/SHA256SUMS"
+wget -O openrung-client_arm_cortex-a15_neon-vfpv4.ipk "$BASE/openrung-client_arm_cortex-a15_neon-vfpv4.ipk"
+wget -O luci-app-openrung_all.ipk "$BASE/luci-app-openrung_all.ipk"
+grep -E '  (openrung-client_arm_cortex-a15_neon-vfpv4\.ipk|luci-app-openrung_all\.ipk)$' SHA256SUMS | sha256sum -c -
+opkg install ./openrung-client_arm_cortex-a15_neon-vfpv4.ipk ./luci-app-openrung_all.ipk
+```
+
+#### ARM64 / AArch64（仅匹配 aarch64_generic）
+
+适用于对应的 armsr/armv8 通用目标；先确认 `opkg print-architecture` 包含 `aarch64_generic`。
+
+```sh
+cd /tmp
+BASE='https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6'
+wget -O SHA256SUMS "$BASE/SHA256SUMS"
+wget -O openrung-client_aarch64_generic.ipk "$BASE/openrung-client_aarch64_generic.ipk"
+wget -O luci-app-openrung_all.ipk "$BASE/luci-app-openrung_all.ipk"
+grep -E '  (openrung-client_aarch64_generic\.ipk|luci-app-openrung_all\.ipk)$' SHA256SUMS | sha256sum -c -
+opkg install ./openrung-client_aarch64_generic.ipk ./luci-app-openrung_all.ipk
+```
+
+### 2. OpenWrt 25.12 APKv3（当前提供 x86_64）
+
+确认设备使用 apk，并查看架构：
+
+```sh
+apk --print-arch
+```
+
+仅对 x86_64 APKv3 设备执行：
+
+```sh
+cd /tmp
+BASE='https://github.com/mengxianbo/openwrt-openrung/releases/download/openrung-universal-v1.2.6'
+wget -O SHA256SUMS "$BASE/SHA256SUMS"
+wget -O openrung-client_x86_64.apk "$BASE/openrung-client_x86_64.apk"
+wget -O luci-app-openrung_all.apk "$BASE/luci-app-openrung_all.apk"
+grep -E '  (openrung-client_x86_64\.apk|luci-app-openrung_all\.apk)$' SHA256SUMS | sha256sum -c -
+apk add --allow-untrusted ./openrung-client_x86_64.apk ./luci-app-openrung_all.apk
+```
+
+### 3. 安装完成后的检查
+
+```sh
+/etc/init.d/openrung enable
+/etc/init.d/openrung restart
+/etc/init.d/openrung status
 ubus call service list '{"name":"openrung"}'
-logread -e openrung-passwall-guard | tail -30
-nft list chain inet passwall PSW_OUTPUT_MANGLE
-nft list chain inet passwall PSW_OUTPUT_NAT
+ss -lntp | grep ':44025'
+logread -e openrung | tail -80
 ```
+
+刷新 LuCI 页面，在「服务」中打开 OpenRung。SOCKS5 监听地址固定为 `127.0.0.1:44025`。端口监听仅代表本地服务已启动，不代表远端代理节点可用；请再进行实际代理连通性测试。
+
+### 4. 升级
+
+使用与当前设备相同架构、相同包管理器的上述下载及校验命令，再执行对应的 `opkg install` 或 `apk add --allow-untrusted`。建议升级前备份配置：
+
+```sh
+cp -a /etc/config/openrung /etc/config/openrung.backup
+```
+
+### 5. 卸载
+
+opkg / IPK：
+
+```sh
+/etc/init.d/openrung stop
+/etc/init.d/openrung disable
+opkg remove luci-app-openrung openrung-client
+```
+
+apk / APKv3：
+
+```sh
+/etc/init.d/openrung stop
+/etc/init.d/openrung disable
+apk del luci-app-openrung openrung-client
+```
+
+卸载后配置文件 `/etc/config/openrung` 是否保留由用户决定；确认不再需要时再手动删除。不要直接删除运行目录或网络配置来代替包管理器卸载。
 
 ## 安装后检查
 
@@ -59,40 +166,64 @@ ss -lntp | grep ':44025'
 logread -e openrung | tail -80
 ```
 
-端口监听只证明本地服务已监听，不代表远端节点已经连通；还需要使用 SOCKS5 做实际网络访问测试。
+SOCKS5 监听地址固定为 `127.0.0.1:44025`。端口监听只代表本地服务已监听，不代表远端节点一定可用；还应进行实际代理访问测试。
+
+## 固定网络边界
+
+- SOCKS5 固定监听 `127.0.0.1:44025`，LuCI 不提供端口修改。
+- VLESS TCP 与 UDP Socket 必须实际设置 `SO_MARK=0x4f52`（十进制 20306）；设置失败时拒绝未保护连接（Fail Closed）。
+- DNS 服务器配置由服务环境变量传递给客户端。
+- 保留 PassWall 流量隔离保护，不擅自更改网关、DHCP、NAT、默认路由或现有策略路由。
+- 不修改用户现有网络拓扑；主路由、旁路由、PVE LXC、虚拟机及实体机按实际固件环境适配。
+
+## PassWall 兼容与自动恢复
+
+检测到 PassWall 的 `inet passwall` 表和 OUTPUT 链时，OpenRung 会自动插入 `meta mark 0x4f52 return` 保护规则。守护进程每秒检查一次；PassWall 重启或防火墙重载、重建链后，会自动补回规则。未安装 PassWall 时不创建规则、不影响 OpenRung。该机制不改写 PassWall 文件，也不修改现有 `ip rule` 或路由表；设备必须已有与 `fwmark 0x4f52` 对应的直连策略路由。
+
+检查守护进程与规则：
+
+```sh
+ubus call service list '{"name":"openrung"}'
+logread -e openrung-passwall-guard | tail -30
+nft list chain inet passwall PSW_OUTPUT_MANGLE
+nft list chain inet passwall PSW_OUTPUT_NAT
+```
+
+卸载 OpenRung 时只清理由 OpenRung 自己添加且带专属 comment 的规则；单独停止服务时保留 bypass 规则，不影响其他流量。
 
 ## LuCI 手动重新连接与节点选择
 
-LuCI「服务 → OpenRung」新增连接控制：
+LuCI「服务 → OpenRung」提供连接控制：
 
-- **按当前选择重新连接**：重启 OpenRung 连接进程，保留当前节点筛选条件；本地 SOCKS5 仍固定为 `127.0.0.1:44025`。
-- **重启服务**：重新启动 OpenRung 服务，保留当前启用状态及全部节点筛选配置，不会清除节点 ID、标签或国家/地区条件。
+- **按当前选择重新连接**：重启 OpenRung 连接进程，保留当前节点筛选条件。
+- **重启服务**：重新启动 OpenRung 服务，保留当前启用状态及全部节点筛选配置。
 - **指定节点国家/地区代码**：填写两位 ISO 国家代码，例如 `us`、`jp`、`sg`。
 
-填写国家/地区代码后，点击「按当前选择重新连接」生效。点击「重启服务」只重启 OpenRung 服务，所有现有配置保持不变。LuCI 界面仅显示国家/地区代码输入项，不显示节点 ID 和标签输入项。
+节点 ID 和标签不需要在 UI 中显示。重连只重启 OpenRung 自身连接进程，不停止 PassWall、不修改 `SO_MARK=0x4f52`、策略路由、DNS 或固定 SOCKS5 监听地址。
 
-重连只重启 OpenRung 自身连接进程，不停止 PassWall、不修改 `SO_MARK=0x4f52`、策略路由、DNS 或固定 SOCKS5 监听地址。
+## 原有 x86_64 专版（独立保留）
 
-## 升级
+原专版继续作为独立 Release 保存，不是本 README 的默认安装目标：
 
-再次执行上面同一条一键安装命令。安装器自动选择最新正式 Release，校验后通过 opkg 原位升级，保留 `/etc/config/openrung`。
+- [原专版 Release：OpenWrt 24.10.3 x86_64 1.2.6+515](https://github.com/mengxianbo/openwrt-openrung/releases/tag/openrung-openwrt-24.10.3-x86_64-v1.2.6%2B515)
+- 原专版资产不由 Universal 1.2.6 覆盖。
+- 原专版 Tag、Release 和原有安装包继续独立保留。
 
-## 卸载
+**一键安装器注意事项：** 仓库当前 `install.sh` 仍是旧专版安装器，仅支持官方 OpenWrt 24.10.3 x86_64/IPK，并且会拒绝 Universal Latest Release。安装 Universal 1.2.6 请使用本 README 上方对应架构的手动下载、SHA256 校验及安装命令；不要执行旧版一键安装命令。
 
-```sh
-/etc/init.d/openrung stop
-/etc/init.d/openrung disable
-opkg remove luci-app-openrung openrung-client
-```
+## 自动构建与发布
 
-默认保留 `/etc/config/openrung`。确认不再需要配置后再手动删除。
+通用版自动发布集成在 [Universal architecture cross-compile validation](.github/workflows/test-universal-crosscompile.yml) 工作流中：
 
-## 构建与验收
+1. 仅在 `feature/universal-arch-adapter` 分支开发。
+2. 将客户端和 LuCI 包版本更新为相同版本。
+3. 发布提交信息包含 `[release-universal]` 标记。
+4. 工作流执行 Linux amd64、ARMv5、ARMv7、ARM64 交叉编译；并构建 OpenWrt 24.10.3 x86_64、ARMv5、ARMv7、ARM64 IPK，以及 OpenWrt 25.12.6 x86_64 APKv3。
+5. 所有构建任务成功后，检查安装包元数据、包内 ELF 架构和必要文件，生成覆盖 Release 全部资产的 SHA256SUMS，并自动更新独立 GitHub Release。
+6. 如果目标 Universal Release 已存在，工作流只追加 ARM 资产并刷新校验清单；不会改动原有 x86_64 资产，也不会覆盖原专版 Release。
 
-唯一构建入口：[`Build OpenRung OpenWrt IPK`](.github/workflows/build.yml)。CI 固定下载官方 24.10.3 x86/64 rootfs 并校验 SHA256，再执行 Go 测试、实际 TCP/UDP Socket 标记测试、IPK 校验、安装和原位升级测试。
-
-CI 通过不等于已经在主路由、旁路由、PVE LXC 和实体机逐台完成真实网络验收。发布正式版本前应使用成功的构建 Run 手动执行 [`Publish OpenWrt 24.10.3 x86_64 IPK Release`](.github/workflows/publish-x86_64-release.yml)。
+本次 1.2.6 发布使用 Tag `openrung-universal-v1.2.6`。未来发布新版本时，需要同步更新工作流中的版本发布标题和 Tag 规则。
 
 ## 许可证
 
-GPL-3.0-or-later。第三方依赖和版权信息见仓库内许可证与 NOTICE 文件。
+GPL-3.0-or-later。第三方依赖、版权及分发说明以仓库内 LICENSE、COPYRIGHT 和 THIRD_PARTY_NOTICES 文件为准。
