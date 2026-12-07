@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   cross-compile:
-    name: Linux/${{ matrix.goarch }}${{ matrix.goarm && format(' GOARM={0}', matrix.goarm) || '' }}
+    name: Linux/${{ matrix.goarch }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -29,34 +29,26 @@ jobs:
           - goarch: amd64
             goarm: ""
             expected_elf: "x86-64"
-
     steps:
       - name: Checkout packaging repository
         uses: actions/checkout@v4
-
       - name: Install build tools
         run: |
           sudo apt-get update
           sudo apt-get install -y file python3
-
       - name: Test read-only target probe
         run: sh scripts/test_detect_universal_target.sh
-
       - name: Validate SDK package architecture contract
         run: sh scripts/test_sdk_package_contract.sh
-
       - name: Test nftables PassWall guard
         run: sh scripts/test_passwall_guard.sh
-
       - name: Test legacy iptables PassWall guard
         run: sh scripts/test_passwall_guard_iptables.sh
-
       - name: Set Go
         uses: actions/setup-go@v5
         with:
           go-version: "1.25.5"
           cache: false
-
       - name: Checkout pinned official OpenRung source
         run: |
           set -eux
@@ -65,7 +57,6 @@ jobs:
           git -C upstream fetch --depth 1 origin 9240c6aa1224dc39f998dbcd45a8f7974b1973c1
           git -C upstream checkout --detach FETCH_HEAD
           test "$(git -C upstream rev-parse HEAD)" = "9240c6aa1224dc39f998dbcd45a8f7974b1973c1"
-
       - name: Apply the same pinned Linux compatibility patch as the formal baseline
         run: |
           set -eux
@@ -86,7 +77,6 @@ jobs:
             internal/punch/socket_protection_test.go \
             connectcore/client/singbox_config.go \
             connectcore/client/singbox_config_test.go
-
       - name: Cross-compile OpenRung client
         working-directory: upstream
         env:
@@ -98,21 +88,16 @@ jobs:
           set -eux
           go version
           go env GOOS GOARCH GOARM CGO_ENABLED
-          go build \
-            -trimpath \
-            -tags 'with_utls,with_external_windivert' \
-            -ldflags='-s -w' \
-            -o "../openrung-client-linux-${GOARCH}${GOARM:+v$GOARM}" \
-            ./cmd/client
+          go build -trimpath -tags 'with_utls,with_external_windivert' -ldflags='-s -w' \
+            -o "../openrung-client-linux-${GOARCH}${GOARM:+v$GOARM}" ./cmd/client
           file "../openrung-client-linux-${GOARCH}${GOARM:+v$GOARM}"
           test -s "../openrung-client-linux-${GOARCH}${GOARM:+v$GOARM}"
           file "../openrung-client-linux-${GOARCH}${GOARM:+v$GOARM}" | grep -F "${{ matrix.expected_elf }}"
-
       - name: Upload architecture-specific client binary
         uses: actions/upload-artifact@v4
         with:
-          name: openrung-client-linux-${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }}
-          path: openrung-client-linux-${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }}
+          name: openrung-client-linux-${{ matrix.goarch }}
+          path: openrung-client-linux-${{ matrix.goarch }}
           if-no-files-found: error
           retention-days: 1
 
@@ -123,18 +108,15 @@ jobs:
     steps:
       - name: Checkout packaging repository
         uses: actions/checkout@v4
-
       - name: Download amd64 client binary
         uses: actions/download-artifact@v4
         with:
           name: openrung-client-linux-amd64
           path: ./sdk-input
-
       - name: Install SDK host dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y file make gcc g++ zstd python3 rsync unzip libncurses-dev zlib1g-dev gawk gettext libssl-dev xsltproc
-
       - name: Download and verify official OpenWrt 24.10.3 x86_64 SDK
         env:
           SDK_URL: https://downloads.openwrt.org/releases/24.10.3/targets/x86/64/openwrt-sdk-24.10.3-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst
@@ -143,7 +125,6 @@ jobs:
           set -eux
           curl -fL "$SDK_URL" -o openwrt-sdk.tar.zst
           echo "$SDK_SHA256  openwrt-sdk.tar.zst" | sha256sum -c -
-
       - name: Build and inspect native IPK
         run: |
           set -eux
@@ -172,7 +153,6 @@ jobs:
             grep -Fx './debian-binary' "$members"
             grep -Fx './control.tar.gz' "$members"
             grep -Fx './data.tar.gz' "$members"
-            tar -xOzf "$package" ./control.tar.gz | tar -xzOf - ./control
           done
           tar -xOzf "$IPK" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/openrung-control"
           grep -Fx 'Architecture: x86_64' "$RUNNER_TEMP/openrung-control"
@@ -191,10 +171,9 @@ jobs:
           tar -xOzf "$LUCI_IPK" ./data.tar.gz | tar -tzf - | tee "$RUNNER_TEMP/openrung-luci-files"
           grep -Fx './usr/lib/lua/luci/controller/openrung.lua' "$RUNNER_TEMP/openrung-luci-files"
           grep -Fx './usr/lib/lua/luci/model/cbi/openrung/main.lua' "$RUNNER_TEMP/openrung-luci-files"
-
       - name: Upload verified IPK package
-        uses: actions/upload-artifact@v4
         if: success()
+        uses: actions/upload-artifact@v4
         with:
           name: openrung-ipk-openwrt-24.10.3-x86_64
           path: |
@@ -210,18 +189,15 @@ jobs:
     steps:
       - name: Checkout packaging repository
         uses: actions/checkout@v4
-
       - name: Download amd64 client binary
         uses: actions/download-artifact@v4
         with:
           name: openrung-client-linux-amd64
           path: ./sdk-input
-
       - name: Install SDK host dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y file make gcc g++ zstd python3 rsync unzip libncurses-dev zlib1g-dev gawk gettext libssl-dev xsltproc
-
       - name: Download and verify official OpenWrt 25.12.6 x86_64 SDK
         env:
           SDK_URL: https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst
@@ -230,7 +206,6 @@ jobs:
           set -eux
           curl -fL "$SDK_URL" -o openwrt-sdk-apkv3.tar.zst
           echo "$SDK_SHA256  openwrt-sdk-apkv3.tar.zst" | sha256sum -c -
-
       - name: Build and inspect native APKv3
         run: |
           set -eux
@@ -267,60 +242,20 @@ jobs:
                 ;;
               *) echo "Not a valid APKv3 ADB header" >&2; exit 1 ;;
             esac
-            "$APK_TOOL" adbdump "$package" | tee "$RUNNER_TEMP/$(basename "$package").metadata"
+            "$APK_TOOL" adbdump "$package" > "$RUNNER_TEMP/$(basename "$package").metadata"
           done
-          grep -q 'openrung-client' "$RUNNER_TEMP/$(basename "$APK").metadata"
-          grep -Eq '^[[:space:]]*arch:[[:space:]]*x86_64
-          grep -q 'luci-app-openrung' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
-          grep -Eq '^[[:space:]]*arch:[[:space:]]*all
-
-
+          CLIENT_META="$RUNNER_TEMP/$(basename "$APK").metadata"
+          LUCI_META="$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
+          grep -q 'name: openrung-client' "$CLIENT_META"
+          grep -Eq '^[[:space:]]*arch:[[:space:]]*x86_64[[:space:]]*$' "$CLIENT_META"
+          grep -q 'name: luci-app-openrung' "$LUCI_META"
+          grep -Eq '^[[:space:]]*arch:[[:space:]]*all[[:space:]]*$' "$LUCI_META"
+          grep -q 'usr/lib/lua/luci/controller/openrung.lua' "$LUCI_META"
+          grep -q 'usr/lib/lua/luci/model/cbi/openrung/main.lua' "$LUCI_META"
+          grep -q 'usr/libexec/openrung-client.bin' "$CLIENT_META"
       - name: Upload verified APKv3 package
-        uses: actions/upload-artifact@v4
         if: success()
-        with:
-          name: openrung-apkv3-openwrt-25.12.6-x86_64
-          path: |
-            openwrt-sdk-*/bin/packages/x86_64/*/openrung-client-*.apk
-            openwrt-sdk-*/bin/packages/x86_64/*/luci-app-openrung-*.apk
-          if-no-files-found: error
-          retention-days: 7
- "$RUNNER_TEMP/$(basename "$APK").metadata"
-          grep -q 'luci-app-openrung' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
-          grep -q 'arch = all' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
-
-
-      - name: Upload verified APKv3 package
         uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: openrung-apkv3-openwrt-25.12.6-x86_64
-          path: |
-            openwrt-sdk-*/bin/packages/x86_64/*/openrung-client-*.apk
-            openwrt-sdk-*/bin/packages/x86_64/*/luci-app-openrung-*.apk
-          if-no-files-found: error
-          retention-days: 7
- "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
-
-
-      - name: Upload verified APKv3 package
-        uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: openrung-apkv3-openwrt-25.12.6-x86_64
-          path: |
-            openwrt-sdk-*/bin/packages/x86_64/*/openrung-client-*.apk
-            openwrt-sdk-*/bin/packages/x86_64/*/luci-app-openrung-*.apk
-          if-no-files-found: error
-          retention-days: 7
- "$RUNNER_TEMP/$(basename "$APK").metadata"
-          grep -q 'luci-app-openrung' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
-          grep -q 'arch = all' "$RUNNER_TEMP/$(basename "$LUCI_APK").metadata"
-
-
-      - name: Upload verified APKv3 package
-        uses: actions/upload-artifact@v4
-        if: success()
         with:
           name: openrung-apkv3-openwrt-25.12.6-x86_64
           path: |
