@@ -121,8 +121,8 @@ apk del luci-app-openrung openrung-client
 1. 仅在 `feature/universal-arch-adapter` 分支开发。
 2. 将客户端和 LuCI 包版本更新为相同版本。
 3. 发布提交信息包含 `[release-universal]` 标记。
-4. 工作流先执行 Linux amd64、OpenWrt 24.10.3 IPK、OpenWrt 25.12.6 APKv3 构建与验证。
-5. 所有构建任务成功后，自动整理包文件、生成 SHA256SUMS、源码压缩包，并创建独立 GitHub Release。
+4. 工作流执行 Linux amd64、ARMv5、ARMv7、ARM64 交叉编译；并构建 OpenWrt 24.10.3 x86_64、ARMv5、ARMv7、ARM64 IPK，以及 OpenWrt 25.12.6 x86_64 APKv3。
+5. 所有构建任务成功后，检查安装包元数据、包内 ELF 架构和必要文件，生成覆盖 Release 全部资产的 SHA256SUMS，并自动更新独立 GitHub Release。
 6. 如果目标 Universal Release 已存在，工作流只追加 ARM 资产并刷新校验清单；不会改动原有 x86_64 资产，也不会覆盖原专版 Release。
 
 本次 1.2.6 发布使用 Tag `openrung-universal-v1.2.6`。未来发布新版本时，需要同步更新工作流中的版本发布标题和 Tag 规则。
