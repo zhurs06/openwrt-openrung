@@ -19,7 +19,7 @@ OpenRung 是网络连接客户端及 LuCI 管理插件。本分支用于 **多�
 | OpenWrt 24.10.3 ARM64 | CI 构建及包检查通过 | armsr/armv8，aarch64_generic IPK |
 | OpenWrt 24.10.3 ARMv7 | CI 构建及包检查通过 | armsr/armv7，arm_cortex-a15_neon-vfpv4 IPK |
 
-适用部署场景包括 x86_64 主路由、旁路由、PVE LXC、虚拟机及实体机。具体固件是否兼容仍取决于其 OpenWrt 基础版本、包管理器及系统依赖；不要把本表中的 CI 构建验证理解为所有第三方固件都已逐一实机测试。
+适用部署场景包括 x86_64 主路由、旁路由、PVE LXC、虚拟机及实体机。具体固件是否兼容仍取决于其 OpenWrt 基础版本、包管理器及系统依赖。ARM IPK 仅适用于表中对应的包架构（arm_xscale、arm_cortex-a15_neon-vfpv4、aarch64_generic）；安装前请用 `opkg print-architecture` 核对，不能因为 CPU 同属 ARM 就跨架构安装。不要把 CI 构建验证理解为所有第三方固件都已逐一实机测试。
 
 ## 下载
 
@@ -49,6 +49,7 @@ sha256sum -c SHA256SUMS
 
 ```sh
 opkg install /tmp/openrung-client_x86_64.ipk
+# ARM 设备请替换为 Release 中与 opkg print-architecture 匹配的 ARM 客户端 IPK
 opkg install /tmp/luci-app-openrung_all.ipk
 ```
 

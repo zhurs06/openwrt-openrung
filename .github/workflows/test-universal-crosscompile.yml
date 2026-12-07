@@ -54,6 +54,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y file python3
+      - name: Validate ARM SDK helper syntax
+        run: bash -n scripts/build_universal_arm_sdk.sh
       - name: Test read-only target probe
         run: sh scripts/test_detect_universal_target.sh
       - name: Validate SDK package architecture contract
@@ -513,17 +515,13 @@ jobs:
 
           # Keep the existing, already-published x86 assets; append ARM files and refresh the full checksum manifest.
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir existing-release-assets
-          cp existing-release-assets/openrung-universal-1.2.6-source.tar.gz release-assets/ 2>/dev/null || true
           git archive --format=tar.gz --prefix="openrung-universal-${VERSION}/" "$GITHUB_SHA" > release-assets/openrung-universal-${VERSION}-source.tar.gz
-          find release-assets -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > release-assets/SHA256SUMS
-          cp existing-release-assets/SHA256SUMS release-assets/SHA256SUMS.previous
 
           # Rebuild one checksum manifest over every current release asset (excluding the manifest itself).
           mkdir -p checksum-input
           cp existing-release-assets/* checksum-input/
-          cp release-assets/openrung-client-linux-arm64 release-assets/openrung-client-linux-armv5 release-assets/openrung-client-linux-armv7 release-assets/openrung-client_aarch64_generic.ipk release-assets/openrung-client_arm_xscale.ipk release-assets/openrung-client_arm_cortex-a15_neon-vfpv4.ipk release-assets/openrung-universal-${VERSION}-source.tar.gz checksum-input/
-          (cd checksum-input && find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name SHA256SUMS.previous -print0 | sort -z | xargs -0 sha256sum) > release-assets/SHA256SUMS
-          rm -f release-assets/SHA256SUMS.previous
+          cp release-assets/openrung-client-linux-arm64 release-assets/openrung-client-linux-armv5 release-assets/openrung-client-linux-armv7 release-assets/openrung-client_arm_xscale.ipk release-assets/openrung-client_aarch64_generic.ipk release-assets/openrung-client_arm_cortex-a15_neon-vfpv4.ipk release-assets/openrung-universal-${VERSION}-source.tar.gz checksum-input/
+          (cd checksum-input && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum) > release-assets/SHA256SUMS
 
           cat > release-notes.md <<'NOTES'
           ## OpenRung 通用版 1.2.6
@@ -569,6 +567,7 @@ jobs:
             release-assets/openrung-client-linux-arm64 \
             release-assets/openrung-client-linux-armv5 \
             release-assets/openrung-client-linux-armv7 \
+            release-assets/openrung-client_arm_xscale.ipk \
             release-assets/openrung-client_aarch64_generic.ipk \
             release-assets/openrung-client_arm_cortex-a15_neon-vfpv4.ipk \
             release-assets/openrung-universal-1.2.6-source.tar.gz \
