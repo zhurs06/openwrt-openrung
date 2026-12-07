@@ -3,9 +3,11 @@ include $(TOPDIR)/rules.mk
 PKG_NAME:=luci-app-openrung
 PKG_VERSION:=1.2.5
 PKG_RELEASE:=2
-PKGARCH:=all
 
 include $(INCLUDE_DIR)/package.mk
+
+# Keep architecture-independent LuCI files installable on every target.
+PKGARCH:=all
 
 define Package/luci-app-openrung
   SECTION:=luci
