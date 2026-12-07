@@ -174,3 +174,64 @@ jobs:
             grep -Fx "$path" "$RUNNER_TEMP/openrung-files"
           done
 
+  package-openwrt-apkv3:
+    name: Build native OpenWrt 25.12.6 x86_64 APKv3
+    runs-on: ubuntu-24.04
+    needs: cross-compile
+    steps:
+      - name: Checkout packaging repository
+        uses: actions/checkout@v4
+
+      - name: Download amd64 client binary
+        uses: actions/download-artifact@v4
+        with:
+          name: openrung-client-linux-amd64
+          path: ./sdk-input
+
+      - name: Install SDK host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y file make gcc g++ zstd python3 rsync unzip libncurses-dev zlib1g-dev gawk gettext libssl-dev xsltproc
+
+      - name: Download and verify official OpenWrt 25.12.6 x86_64 SDK
+        env:
+          SDK_URL: https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst
+          SDK_SHA256: 1864152619092e781fa36a401960c8e9ae42d6a364c44ee5f0b197ca5f3c0fcc
+        run: |
+          set -eux
+          curl -fL "$SDK_URL" -o openwrt-sdk-apkv3.tar.zst
+          echo "$SDK_SHA256  openwrt-sdk-apkv3.tar.zst" | sha256sum -c -
+
+      - name: Build and inspect native APKv3
+        run: |
+          set -eux
+          tar --zstd -xf openwrt-sdk-apkv3.tar.zst
+          SDK_DIR="$(find "$PWD" -maxdepth 1 -type d -name 'openwrt-sdk-*' -print -quit)"
+          test -n "$SDK_DIR"
+          test -s sdk-input/openrung-client-linux-amd64
+          mkdir -p "$SDK_DIR/dl"
+          install -m 0755 sdk-input/openrung-client-linux-amd64 "$SDK_DIR/dl/openrung-client.bin"
+          mkdir -p "$SDK_DIR/package/openrung-client"
+          cp -a package/openrung-client/. "$SDK_DIR/package/openrung-client/"
+          make -C "$SDK_DIR" package/openrung-client/compile V=s
+          mapfile -t APKS < <(find "$SDK_DIR/bin/packages" -type f -name 'openrung-client_*.apk' -print)
+          test "${#APKS[@]}" -eq 1
+          APK="${APKS[0]}"
+          echo "Built package: $APK"
+          MAGIC="$(od -An -tx1 -N3 "$APK" | tr -d ' \n')"
+          test "$MAGIC" = "414442"
+          HEADER="$(od -An -tx1 -j3 -N1 "$APK" | tr -d ' \n')"
+          case "$HEADER" in
+            2e|64) ;;
+            63)
+              test "$(stat -c %s "$APK")" -ge 6
+              COMPRESSION="$(od -An -tx1 -j4 -N1 "$APK" | tr -d ' \n')"
+              case "$COMPRESSION" in 00|01|02) ;; *) echo "Invalid ADB compression header" >&2; exit 1 ;; esac
+              ;;
+            *) echo "Not a valid APKv3 ADB header" >&2; exit 1 ;;
+          esac
+          APK_TOOL="$(find "$SDK_DIR/staging_dir/host" -type f -name apk -perm -111 -print -quit)"
+          test -n "$APK_TOOL"
+          "$APK_TOOL" adbdump "$APK" | tee "$RUNNER_TEMP/openrung-apkv3-metadata"
+          grep -q 'openrung-client' "$RUNNER_TEMP/openrung-apkv3-metadata"
+
