@@ -21,6 +21,24 @@ OpenRung 是网络连接客户端及 LuCI 管理插件。当前默认正式安�
 
 适用部署场景包括 x86_64 主路由、旁路由、PVE LXC、虚拟机及实体机。具体固件是否兼容仍取决于其 OpenWrt 基础版本、包管理器及系统依赖。ARM IPK 仅适用于表中对应的包架构（arm_xscale、arm_cortex-a15_neon-vfpv4、aarch64_generic）；安装前请用 `opkg print-architecture` 核对，不能因为 CPU 同属 ARM 就跨架构安装。不要把 CI 构建验证理解为所有第三方固件都已逐一实机测试。
 
+## 一键自动识别安装（推荐）
+
+在 OpenWrt 设备上以 root 身份执行下面这一条命令：
+
+```sh
+wget -O- https://raw.githubusercontent.com/mengxianbo/openwrt-openrung/main/install.sh | sh
+```
+
+安装器会自动识别 CPU、固件版本、opkg/APKv3 及设备声明的 ABI，从 GitHub Latest 正式 Universal Release 选择对应客户端和 LuCI 包，下载后逐个校验 SHA256，再执行安装和服务启动。也支持用 `curl` 或 OpenWrt 自带的 `uclient-fetch` 下载脚本；如果设备没有 `wget`，可先安装下载工具再执行。
+
+当前自动安装范围严格按已构建/验收资产限制：
+
+- opkg/IPK：OpenWrt 23.05 x86_64（用户实机验收）及 24.10.3 x86_64、ARMv5、ARMv7、ARM64（CI 包构建与 ABI 检查）。
+- apk/APKv3：OpenWrt 25.12.6 x86_64。
+- ARM 设备按 `opkg print-architecture` 的精确 ABI 匹配；不会仅凭“ARM”名称猜测安装包。
+- 未覆盖的固件版本、架构或 ABI 会停止并给出原因，不会回退安装不匹配的专版包。
+- ARM 的 CI 构建通过不代表 ARM 实机验收通过。
+
 ## 官方 Release 安装（推荐，默认安装目标）
 
 **正式稳定版安装目标：** `OpenRung Universal 1.2.6`
@@ -209,7 +227,7 @@ LuCI「服务 → OpenRung」提供连接控制：
 - 原专版资产不由 Universal 1.2.6 覆盖。
 - 原专版 Tag、Release 和原有安装包继续独立保留。
 
-**一键安装器注意事项：** 仓库当前 `install.sh` 仍是旧专版安装器，仅支持官方 OpenWrt 24.10.3 x86_64/IPK，并且会拒绝 Universal Latest Release。安装 Universal 1.2.6 请使用本 README 上方对应架构的手动下载、SHA256 校验及安装命令；不要执行旧版一键安装命令。
+**一键安装器说明：** `install.sh` 已升级为 Universal 自动识别安装器，默认跟随 GitHub Latest 正式 Universal Release。原专版 Release、Tag 和安装包保持独立，不会被安装器修改；如果设备不在支持矩阵内，安装器会停止，不会强行安装。
 
 ## 自动构建与发布
 
