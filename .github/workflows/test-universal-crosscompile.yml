@@ -178,6 +178,16 @@ jobs:
             grep -Fx "$path" "$RUNNER_TEMP/openrung-files"
           done
 
+      - name: Upload verified IPK package
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: openrung-client-ipk-openwrt-24.10.3-x86_64
+          path: |
+            openwrt-sdk-*/bin/packages/x86_64/*/openrung-client_*.ipk
+          if-no-files-found: error
+          retention-days: 7
+
   package-openwrt-apkv3:
     name: Build native OpenWrt 25.12.6 x86_64 APKv3
     runs-on: ubuntu-24.04
@@ -240,3 +250,13 @@ jobs:
           "$APK_TOOL" adbdump "$APK" | tee "$RUNNER_TEMP/openrung-apkv3-metadata"
           grep -q 'openrung-client' "$RUNNER_TEMP/openrung-apkv3-metadata"
 
+
+      - name: Upload verified APKv3 package
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: openrung-client-apkv3-openwrt-25.12.6-x86_64
+          path: |
+            openwrt-sdk-*/bin/packages/x86_64/*/openrung-client-*.apk
+          if-no-files-found: error
+          retention-days: 7
