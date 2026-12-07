@@ -155,6 +155,7 @@ jobs:
           install -m 0755 sdk-input/openrung-client-linux-amd64 "$SDK_DIR/dl/openrung-client.bin"
           mkdir -p "$SDK_DIR/package/openrung-client"
           cp -a package/openrung-client/. "$SDK_DIR/package/openrung-client/"
+          make -C "$SDK_DIR" defconfig
           make -C "$SDK_DIR" package/openrung-client/compile V=s
           mapfile -t IPKS < <(find "$SDK_DIR/bin/packages" -type f -name 'openrung-client_*.ipk' -print)
           test "${#IPKS[@]}" -eq 1
@@ -213,6 +214,7 @@ jobs:
           install -m 0755 sdk-input/openrung-client-linux-amd64 "$SDK_DIR/dl/openrung-client.bin"
           mkdir -p "$SDK_DIR/package/openrung-client"
           cp -a package/openrung-client/. "$SDK_DIR/package/openrung-client/"
+          make -C "$SDK_DIR" defconfig
           make -C "$SDK_DIR" package/openrung-client/compile V=s
           mapfile -t APKS < <(find "$SDK_DIR/bin/packages" -type f -name 'openrung-client_*.apk' -print)
           test "${#APKS[@]}" -eq 1
