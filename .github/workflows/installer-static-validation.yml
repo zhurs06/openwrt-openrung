@@ -1,4 +1,4 @@
-name: Installer Static Validation
+name: Universal Installer Static Validation
 
 on:
   pull_request:
@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   contract:
-    name: Validate single-target installer and workflow contract
+    name: Validate Universal auto-detect installer and formal package contracts
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
