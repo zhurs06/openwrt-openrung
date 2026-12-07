@@ -1,6 +1,6 @@
 # OpenRung 通用版 1.2.6
 
-OpenRung 是网络连接客户端及 LuCI 管理插件。本分支用于 **x86_64 通用版**，适配不同 OpenWrt 小版本和运行环境；原有专版正式发布保持独立。
+OpenRung 是网络连接客户端及 LuCI 管理插件。本分支用于 **多架构通用版**，适配不同 OpenWrt 小版本和运行环境；原有专版正式发布保持独立。
 
 > 本版本发布 Tag：`openrung-universal-v1.2.6`
 >
@@ -14,17 +14,21 @@ OpenRung 是网络连接客户端及 LuCI 管理插件。本分支用于 **x86_6
 | OpenWrt 24.10.3 x86_64 | CI 构建通过 | SDK 原生 IPK，客户端架构 x86_64，LuCI 架构 all |
 | OpenWrt 25.12.6 x86_64 | CI 构建通过 | SDK 原生 APKv3，客户端架构 x86_64，LuCI 架构 noarch |
 | Linux amd64 | CI 交叉编译通过 | 独立客户端二进制 |
-| ARM / ARM64 / ARMv7 | 未纳入本次实测发布 | 保留适配代码；按项目约定不做真实设备验收，不宣称已实测通过 |
+| Linux ARMv5 / ARMv7 / ARM64 | CI 交叉编译通过 | 分别提供 ARMv5、ARMv7 32 位及 AArch64 客户端；无真实 ARM 设备验收 |
+| OpenWrt 24.10.3 ARM64 | CI 构建及包检查通过 | armsr/armv8，aarch64_generic IPK |
+| OpenWrt 24.10.3 ARMv7 | CI 构建及包检查通过 | armsr/armv7，arm_cortex-a15_neon-vfpv4 IPK |
 
 适用部署场景包括 x86_64 主路由、旁路由、PVE LXC、虚拟机及实体机。具体固件是否兼容仍取决于其 OpenWrt 基础版本、包管理器及系统依赖；不要把本表中的 CI 构建验证理解为所有第三方固件都已逐一实机测试。
 
 ## 下载
 
-打开 [OpenRung Universal 1.2.6 Release](https://github.com/mengxianbo/openwrt-openrung/releases/tag/openrung-universal-v1.2.6)，按设备包管理器下载对应的两个文件：
+打开 [OpenRung Universal 1.2.6 Release](https://github.com/mengxianbo/openwrt-openrung/releases/tag/openrung-universal-v1.2.6)，按设备架构和包管理器下载对应的客户端包；LuCI 插件为架构无关包：
 
 | 包管理器 | 客户端 | LuCI 插件 |
 |---|---|---|
-| opkg / IPK | `openrung-client_x86_64.ipk` | `luci-app-openrung_all.ipk` |
+| opkg / IPK x86_64 | `openrung-client_x86_64.ipk` | `luci-app-openrung_all.ipk` |
+| opkg / IPK ARM64 | `openrung-client_aarch64_generic.ipk` | `luci-app-openrung_all.ipk` |
+| opkg / IPK ARMv7 | `openrung-client_arm_cortex-a15_neon-vfpv4.ipk` | `luci-app-openrung_all.ipk` |
 | apk / APKv3 | `openrung-client_x86_64.apk` | `luci-app-openrung_all.apk` |
 
 同时下载 `SHA256SUMS`，在文件所在目录执行：
