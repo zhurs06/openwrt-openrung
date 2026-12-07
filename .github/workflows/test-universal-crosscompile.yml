@@ -249,7 +249,7 @@ jobs:
           grep -q 'name: openrung-client' "$CLIENT_META"
           grep -Eq '^[[:space:]]*arch:[[:space:]]*x86_64[[:space:]]*$' "$CLIENT_META"
           grep -q 'name: luci-app-openrung' "$LUCI_META"
-          grep -Eq '^[[:space:]]*arch:[[:space:]]*noarch[[:space:]]*
+          grep -Eq '^[[:space:]]*arch:[[:space:]]*noarch[[:space:]]*$' "$LUCI_META"
           grep -q 'usr/lib/lua/luci/controller/openrung.lua' "$LUCI_META"
           grep -q 'usr/lib/lua/luci/model/cbi/openrung/main.lua' "$LUCI_META"
           grep -q 'usr/libexec/openrung-client.bin' "$CLIENT_META"
@@ -263,10 +263,7 @@ jobs:
             openwrt-sdk-*/bin/packages/x86_64/*/luci-app-openrung-*.apk
           if-no-files-found: error
           retention-days: 7
- "$LUCI_META"
-          grep -q 'usr/lib/lua/luci/controller/openrung.lua' "$LUCI_META"
-          grep -q 'usr/lib/lua/luci/model/cbi/openrung/main.lua' "$LUCI_META"
-          grep -q 'usr/libexec/openrung-client.bin' "$CLIENT_META"
+
       - name: Upload verified APKv3 package
         if: success()
         uses: actions/upload-artifact@v4
