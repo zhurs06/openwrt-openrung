@@ -51,6 +51,12 @@ jobs:
       - name: Validate SDK package architecture contract
         run: sh scripts/test_sdk_package_contract.sh
 
+      - name: Test nftables PassWall guard
+        run: sh scripts/test_passwall_guard.sh
+
+      - name: Test legacy iptables PassWall guard
+        run: sh scripts/test_passwall_guard_iptables.sh
+
       - name: Set Go
         uses: actions/setup-go@v5
         with:
