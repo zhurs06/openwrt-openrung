@@ -161,10 +161,13 @@ jobs:
           test "${#IPKS[@]}" -eq 1
           IPK="${IPKS[0]}"
           echo "Built package: $IPK"
-          ar t "$IPK"
-          ar p "$IPK" control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/openrung-control"
+          tar -tzf "$IPK" | tee "$RUNNER_TEMP/openrung-ipk-members"
+          grep -Fx './debian-binary' "$RUNNER_TEMP/openrung-ipk-members"
+          grep -Fx './control.tar.gz' "$RUNNER_TEMP/openrung-ipk-members"
+          grep -Fx './data.tar.gz' "$RUNNER_TEMP/openrung-ipk-members"
+          tar -xOzf "$IPK" ./control.tar.gz | tar -xzOf - ./control | tee "$RUNNER_TEMP/openrung-control"
           grep -Fx 'Architecture: x86_64' "$RUNNER_TEMP/openrung-control"
-          ar p "$IPK" data.tar.gz | tar -tzf - | tee "$RUNNER_TEMP/openrung-files"
+          tar -xOzf "$IPK" ./data.tar.gz | tar -tzf - | tee "$RUNNER_TEMP/openrung-files"
           for path in \
             ./usr/libexec/openrung-client.bin \
             ./usr/bin/openrung-client \
@@ -216,7 +219,7 @@ jobs:
           cp -a package/openrung-client/. "$SDK_DIR/package/openrung-client/"
           make -C "$SDK_DIR" defconfig
           make -C "$SDK_DIR" package/openrung-client/compile V=s
-          mapfile -t APKS < <(find "$SDK_DIR/bin/packages" -type f -name 'openrung-client_*.apk' -print)
+          mapfile -t APKS < <(find "$SDK_DIR/bin/packages" -type f -name 'openrung-client-*.apk' -print)
           test "${#APKS[@]}" -eq 1
           APK="${APKS[0]}"
           echo "Built package: $APK"
