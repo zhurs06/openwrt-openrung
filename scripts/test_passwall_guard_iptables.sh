@@ -2,7 +2,7 @@
 # Legacy iptables PassWall guard regression test.
 set -eu
 
-GUARD="${1:-package/openrung-client/openrung-passwall-guard}"
+GUARD="${1:-package/openrung-client/files/openrung-passwall-guard}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 mkdir -p "$TMP/bin"
