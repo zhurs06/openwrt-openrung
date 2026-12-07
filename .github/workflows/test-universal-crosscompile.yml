@@ -319,7 +319,7 @@ jobs:
       - name: Build and inspect ARM64 IPK with official SDK
         run: |
           set -eux
-          sh scripts/build_universal_arm_sdk.sh \
+          bash scripts/build_universal_arm_sdk.sh \
             "https://downloads.openwrt.org/releases/24.10.3/targets/armsr/armv8/openwrt-sdk-24.10.3-armsr-armv8_gcc-13.3.0_musl.Linux-x86_64.tar.zst" \
             "c9f107f07ce74bd85998f1e08541aeaff882e8c6084477d268ba857fe22ebdf7" \
             "aarch64_generic" \
@@ -352,7 +352,7 @@ jobs:
       - name: Build and inspect ARMv7 IPK with official SDK
         run: |
           set -eux
-          sh scripts/build_universal_arm_sdk.sh \
+          bash scripts/build_universal_arm_sdk.sh \
             "https://downloads.openwrt.org/releases/24.10.3/targets/armsr/armv7/openwrt-sdk-24.10.3-armsr-armv7_gcc-13.3.0_musl_eabi.Linux-x86_64.tar.zst" \
             "b4daa31ef8b7d41d0a1270e36d38eab01312478ebc9bab8f3c9757c6e6aa6d02" \
             "arm_cortex-a15_neon-vfpv4" \

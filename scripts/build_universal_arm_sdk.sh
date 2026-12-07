@@ -1,5 +1,5 @@
-#!/bin/sh
-set -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
 SDK_URL="$1"
 SDK_SHA256="$2"
@@ -8,7 +8,6 @@ EXPECTED_ELF="$4"
 CLIENT_BINARY="$5"
 
 test -s "$CLIENT_BINARY"
-echo "$SDK_SHA256  openwrt-arm-sdk.tar.zst" | sha256sum -c -
 curl -fL "$SDK_URL" -o openwrt-arm-sdk.tar.zst
 echo "$SDK_SHA256  openwrt-arm-sdk.tar.zst" | sha256sum -c -
 
