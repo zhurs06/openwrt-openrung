@@ -21,6 +21,12 @@ endef
 define Build/Prepare
 	mkdir -p $(PKG_BUILD_DIR)
 	$(CP) ./files/. $(PKG_BUILD_DIR)/
+	@test -s "$(DL_DIR)/openrung-client.bin" || { \
+		echo "Missing prebuilt Linux client: $(DL_DIR)/openrung-client.bin" >&2; \
+		echo "Cross-compile the pinned OpenRung source for this SDK target and stage it in DL_DIR." >&2; \
+		exit 1; \
+	}
+	$(INSTALL_BIN) $(DL_DIR)/openrung-client.bin $(PKG_BUILD_DIR)/openrung-client.bin
 endef
 
 define Build/Compile
@@ -71,6 +77,8 @@ define Package/openrung-client/install
 	$(INSTALL_DATA) $(TOPDIR)/DISTRIBUTION-NOTICE-ADDENDUM.md $(1)/usr/share/openrung/DISTRIBUTION-NOTICE-ADDENDUM.md
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/LICENSE $(1)/usr/share/openrung/LICENSE
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/THIRD_PARTY_NOTICES.md $(1)/usr/share/openrung/THIRD_PARTY_NOTICES.md
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/COPYRIGHT.md $(1)/usr/share/openrung/COPYRIGHT.md
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/DISTRIBUTION-NOTICE-ADDENDUM.md $(1)/usr/share/openrung/DISTRIBUTION-NOTICE-ADDENDUM.md
 endef
 
 $(eval $(call BuildPackage,openrung-client))
