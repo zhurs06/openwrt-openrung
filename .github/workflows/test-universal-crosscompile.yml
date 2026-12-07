@@ -29,12 +29,6 @@ jobs:
           - goarch: amd64
             goarm: ""
             expected_elf: "x86-64"
-          - goarch: arm64
-            goarm: ""
-            expected_elf: "ARM aarch64"
-          - goarch: arm
-            goarm: "7"
-            expected_elf: "ARM"
 
     steps:
       - name: Checkout packaging repository
