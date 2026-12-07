@@ -31,7 +31,7 @@ cat > "$TMP/bin/apk" <<'EOF'
 exit 0
 EOF
 chmod +x "$TMP/bin/apk"
-if OPENRUNG_ROOT="$TMP/root" PATH="$TMP/bin:/usr/bin:/bin" "$SCRIPT" >/dev/null 2>&1; then
+if OPENRUNG_ROOT="$TMP/root" PATH="$TMP/bin:/usr/bin:/bin" sh "$SCRIPT" >/dev/null 2>&1; then
     echo "FAIL: ambiguous package managers were accepted" >&2
     exit 1
 fi
