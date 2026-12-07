@@ -46,6 +46,9 @@ jobs:
       - name: Test read-only target probe
         run: sh scripts/test_detect_universal_target.sh
 
+      - name: Validate SDK package architecture contract
+        run: sh scripts/test_sdk_package_contract.sh
+
       - name: Set Go
         uses: actions/setup-go@v5
         with:
