@@ -7,6 +7,8 @@ on:
       - feature/universal-arch-adapter
     paths:
       - "scripts/**"
+      - "package/openrung-client/**"
+      - "package/luci-app-openrung/**"
       - ".github/workflows/test-universal-crosscompile.yml"
 
 permissions:
