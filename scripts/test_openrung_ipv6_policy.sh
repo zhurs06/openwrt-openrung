@@ -17,7 +17,7 @@ case "$1" in
   route)
     if [ "$2" = "get" ]; then
       [ -s "$IP6_POLICY_ROUTE" ] || exit 1
-      echo "2001:4860:4860::8888 dev eth0 src 2001:db8::2"
+      if [ -n "$IP6_POLICY_ROUTE_RESULT" ]; then echo "$IP6_POLICY_ROUTE_RESULT"; else echo "2001:4860:4860::8888 dev eth0 src 2001:db8::2"; fi
       exit 0
     fi
     [ -s "$IP6_POLICY_ROUTE" ] && cat "$IP6_POLICY_ROUTE"
@@ -71,5 +71,13 @@ echo '1000: from all fwmark 0x4f52/0xffffffff lookup main' > "$IP6_POLICY_STATE"
 run once
 run cleanup
 grep -q 'fwmark 0x4f52/0xffffffff lookup main' "$IP6_POLICY_STATE"
+
+# Reject a marked route lookup that still selects a proxy routing table.
+export IP6_POLICY_ROUTE_RESULT="2001:4860:4860::8888 dev tun0 table 100"
+if run once; then
+  echo "FAIL: marked IPv6 route was accepted through proxy table 100" >&2
+  exit 1
+fi
+unset IP6_POLICY_ROUTE_RESULT
 
 echo "PASS: IPv6 fwmark route idempotency, no-IPv6 deferral, conflict detection and cleanup"
