@@ -70,6 +70,7 @@ jobs:
         run: |
           sh -n package/openrung-client/files/openrung-ipv6-policy
           sh scripts/test_passwall_guard_ipv6.sh package/openrung-client/files/openrung-passwall-guard
+          sh scripts/test_passwall_guard_nft_ip6.sh package/openrung-client/files/openrung-passwall-guard
           sh scripts/test_openrung_ipv6_policy.sh package/openrung-client/files/openrung-ipv6-policy
       - name: Set Go
         uses: actions/setup-go@v5
