@@ -66,7 +66,9 @@ opkg print-architecture
 uname -m
 ```
 
-#### x86_64（OpenWrt 24.10.3 IPK）
+#### x86_64（OpenWrt 24.10.x / opkg / IPK）
+
+适用于使用 `opkg` 的 OpenWrt 24.10.x x86_64 设备，包括 24.10.3、24.10.8。当前 Release 中的 x86_64 IPK 由 OpenWrt 24.10.3 SDK 构建；24.10.8 可使用同一组 x86_64 安装包，但 24.10.8 尚未单独列入 CI/实机验收矩阵。安装前确认 `uname -m` 为 `x86_64` 且设备使用 `opkg`。下面命令会先下载两个 IPK 和校验清单，校验通过后才安装；下载或校验失败时不要继续安装。
 
 ```sh
 cd /tmp
