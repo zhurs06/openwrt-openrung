@@ -89,9 +89,11 @@ legacy_cleanup() {
     legacy_cleanup_chain "$tool" nat PSW_OUTPUT
 }
 ensure_rules() {
-    if nft_backend_active; then nft_ensure
-    else legacy_ensure "$IPTABLES"; legacy_ensure "$IP6TABLES"
-    fi
+    # Backends can coexist during firewall migrations; protect every active
+    # PassWall chain rather than assuming nftables and legacy are exclusive.
+    nft_ensure
+    legacy_ensure "$IPTABLES"
+    legacy_ensure "$IP6TABLES"
 }
 cleanup_rules() {
     nft_cleanup
