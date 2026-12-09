@@ -18,6 +18,7 @@ rule_line() {
 verify_marked_route() {
     route_probe="$("$IP" -6 route get 2001:4860:4860::8888 mark "$MARK" 2>/dev/null)" || { log "marked IPv6 route lookup failed"; return 1; }
     printf "%s\\n" "$route_probe" | grep -Eq " dev [^ ]+" || { log "marked IPv6 route lookup returned no egress device: $route_probe"; return 1; }
+    printf "%s\\n" "$route_probe" | grep -Eq " table [0-9]+" && { log "marked IPv6 traffic selected a non-main route table: $route_probe"; return 1; }
 }
 ensure_rule() {
     [ -n "$IP" ] || { log "iproute2 missing; IPv6 policy check unavailable"; return 1; }
