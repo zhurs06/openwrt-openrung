@@ -14,6 +14,11 @@ cat > "$TMP/bin/ip" <<'MOCK'
 shift
 case "$1" in
   route)
+    if [ "$2" = "get" ]; then
+      [ -s "$IP6_POLICY_ROUTE" ] || exit 1
+      echo "2001:4860:4860::8888 dev eth0 src 2001:db8::2"
+      exit 0
+    fi
     [ -s "$IP6_POLICY_ROUTE" ] && cat "$IP6_POLICY_ROUTE"
     exit 0
     ;;
