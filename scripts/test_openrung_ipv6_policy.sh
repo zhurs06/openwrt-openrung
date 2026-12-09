@@ -32,9 +32,12 @@ case "$1" in
         exit 0
         ;;
       del)
-        grep -Fv '1000: from all fwmark 0x4f52/0xffffffff lookup main' "$IP6_POLICY_STATE" > "$IP6_POLICY_STATE.tmp" || true
-        mv "$IP6_POLICY_STATE.tmp" "$IP6_POLICY_STATE"
-        exit 0
+        if grep -Fq '1000: from all fwmark 0x4f52/0xffffffff lookup main' "$IP6_POLICY_STATE"; then
+          grep -Fv '1000: from all fwmark 0x4f52/0xffffffff lookup main' "$IP6_POLICY_STATE" > "$IP6_POLICY_STATE.tmp" || true
+          mv "$IP6_POLICY_STATE.tmp" "$IP6_POLICY_STATE"
+          exit 0
+        fi
+        exit 1
         ;;
     esac
     ;;
