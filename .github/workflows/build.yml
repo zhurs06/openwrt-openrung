@@ -481,7 +481,7 @@ jobs:
           sh scripts/test_passwall_guard.sh package/openrung-client/openrung-passwall-guard
           sh scripts/test_passwall_guard_ipv6.sh package/openrung-client/openrung-passwall-guard
           sh scripts/test_passwall_guard_nft_ip6.sh package/openrung-client/openrung-passwall-guard
-          sh scripts/test_openrung_ipv6_policy.sh package/openrung-client/openrung-ipv6-policy
+          timeout 30s sh scripts/test_openrung_ipv6_policy.sh package/openrung-client/openrung-ipv6-policy
 
       - name: Download previous OpenWrt 24.10.3 x86_64 IPK build for upgrade test
         env:
