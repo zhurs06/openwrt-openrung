@@ -6,6 +6,7 @@ trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 mkdir -p "$TMP/bin"
 export IP6_POLICY_STATE="$TMP/rules"
 export IP6_POLICY_ROUTE="$TMP/route"
+export OPENRUNG_IPV6_POLICY_STATE="$TMP/owned"
 : > "$IP6_POLICY_STATE"
 echo default > "$IP6_POLICY_ROUTE"
 cat > "$TMP/bin/ip" <<'MOCK'
