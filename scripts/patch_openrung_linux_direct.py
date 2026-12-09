@@ -548,6 +548,30 @@ func TestProtectedDNSQuerySetsKernelSocketMark4F52(t *testing.T) {
 	if observed != 0x4f52 { t.Fatalf("DNS socket SO_MARK=%#x, want 0x4f52", observed) }
 }
 
+func TestProtectedIPv6DNSQuerySetsKernelSocketMark4F52(t *testing.T) {
+	pc, err := net.ListenPacket("udp6", "[::1]:0")
+	if err != nil { t.Fatalf("IPv6 loopback unavailable: %v", err) }
+	defer pc.Close()
+	server := &dns.Server{PacketConn: pc, Handler: dns.HandlerFunc(func(w dns.ResponseWriter, r *dns.Msg) {
+		m := new(dns.Msg); m.SetReply(r)
+		m.Answer = append(m.Answer, &dns.A{Hdr: dns.RR_Header{Name:r.Question[0].Name, Rrtype:dns.TypeA, Class:dns.ClassINET, Ttl:30}, A:net.ParseIP("192.0.2.12").To4()})
+		_ = w.WriteMsg(m)
+	})}
+	go func(){ _ = server.ActivateAndServe() }()
+	defer server.Shutdown()
+	var observed int
+	protector := linuxSocketProtector{setMark: func(fd, mark int) error {
+		if err := syscall.SetsockoptInt(fd, syscall.SOL_SOCKET, linuxSocketMarkOption, mark); err != nil { return err }
+		value, err := syscall.GetsockoptInt(fd, syscall.SOL_SOCKET, linuxSocketMarkOption)
+		if err == nil { observed = value }
+		return err
+	}}
+	resolver := wsscore.ProtectedResolver(protector, []string{pc.LocalAddr().String()})
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second); defer cancel()
+	if _, err := resolver.LookupHost(ctx, "dns-ipv6-mark-test.invalid"); err != nil { t.Fatal(err) }
+	if observed != 0x4f52 { t.Fatalf("IPv6 DNS socket SO_MARK=%#x, want 0x4f52", observed) }
+}
+
 func TestParseConfiguredDNSServers(t *testing.T) {
 	got, err := parseConfiguredDNSServers("223.5.5.5\n223.6.6.6\n119.29.29.29\n119.28.28.28")
 	if err != nil { t.Fatal(err) }
