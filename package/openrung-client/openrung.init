@@ -102,6 +102,10 @@ start_service() {
     procd_close_instance
     logger -t openrung "HTTP/SOCKS5 mixed proxy fixed at 127.0.0.1:44025"
 }
+stop_service() {
+    [ -x "$IPV6_POLICY" ] && "$IPV6_POLICY" cleanup
+    [ -x "$PASSWALL_GUARD" ] && "$PASSWALL_GUARD" cleanup
+}
 service_triggers() { procd_add_reload_trigger openrung; }
 reload_service() { stop; start; }
 service_running() { proxy_is_listening; }
