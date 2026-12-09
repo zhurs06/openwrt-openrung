@@ -8,6 +8,7 @@ MARK="0x4f52"
 MASK="0xffffffff"
 PREF="1000"
 TABLE="main"
+STATE="/var/run/openrung-ipv6-policy.owned"
 TAG="openrung-ipv6-policy"
 log() { logger -t "$TAG" "$*" 2>/dev/null || true; }
 rule_line() {
@@ -31,6 +32,7 @@ ensure_rule() {
         return 1
     fi
     if "$IP" -6 rule add pref "$PREF" fwmark "$MARK/$MASK" lookup "$TABLE"; then
+        printf "owned\n" > "$STATE"
         log "installed IPv6 fwmark $MARK lookup $TABLE at priority $PREF"
     else
         log "failed to install IPv6 fwmark policy rule"
@@ -40,7 +42,9 @@ ensure_rule() {
 }
 cleanup_rule() {
     [ -n "$IP" ] || return 0
+    [ -f "$STATE" ] || return 0
     while "$IP" -6 rule del pref "$PREF" fwmark "$MARK/$MASK" lookup "$TABLE" >/dev/null 2>&1; do :; done
+    rm -f "$STATE"
 }
 case "$1" in
     once) ensure_rule ;;
