@@ -473,6 +473,8 @@ jobs:
           test "$RELEASE_BRANCH" = "feature/universal-arch-adapter" || test "$RELEASE_BRANCH" = "fix/openrung-universal-1.2.6-ipv6-parity"
           git fetch origin "$RELEASE_BRANCH"
           git merge-base --is-ancestor "$GITHUB_SHA" "origin/$RELEASE_BRANCH"
+          # Never publish artifacts from a superseded run; the release must match the current branch tip.
+          test "$GITHUB_SHA" = "$(git rev-parse "origin/$RELEASE_BRANCH")"
 
           find_artifact() {
             find "release-artifacts/$1" -type f -name "$2" -print -quit
@@ -546,6 +548,8 @@ jobs:
           # Rebuild one checksum manifest over every current release asset (excluding the manifest itself).
           mkdir -p checksum-input
           cp existing-release-assets/* checksum-input/
+          # Replace all architecture-specific release binaries/packages with artifacts from this exact tested commit.
+          cp release-assets/openrung-client_x86_64.ipk release-assets/luci-app-openrung_all.ipk release-assets/openrung-client_x86_64.apk release-assets/luci-app-openrung_all.apk release-assets/openrung-client-linux-amd64 checksum-input/
           cp release-assets/openrung-client-linux-arm64 release-assets/openrung-client-linux-armv5 release-assets/openrung-client-linux-armv7 release-assets/openrung-client_arm_xscale.ipk release-assets/openrung-client_aarch64_generic.ipk release-assets/openrung-client_arm_cortex-a15_neon-vfpv4.ipk release-assets/openrung-universal-${VERSION}-source.tar.gz checksum-input/
           (cd checksum-input && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum) > release-assets/SHA256SUMS
 
