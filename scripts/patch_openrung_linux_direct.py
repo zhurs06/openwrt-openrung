@@ -139,6 +139,22 @@ replace_once("internal/punch/session.go",
 	}
 	established := false''')
 
+replace_once("internal/punch/session.go",
+'''	sock, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 0})
+	if err != nil {
+		return fail("socket")
+	}
+''',
+'''	sock, err := listenPunchUDP()
+	if err != nil {
+		return fail("socket")
+	}
+	if err := protectPacketConnDirect(sock); err != nil {
+		_ = sock.Close()
+		return fail("socket protection")
+	}
+''')
+
 replace_once("connectcore/client/singbox_config.go",
 '''				"network":         "tcp",
 				"packet_encoding": "xudp",''',
@@ -609,6 +625,7 @@ func protectPacketConn(net.PacketConn, wsscore.SocketProtector) error { return n
 func listenPunchUDP() (*net.UDPConn, error) {
 	return net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 0})
 }
+func protectPacketConnDirect(net.PacketConn) error { return nil }
 ''')
 
 write_new("internal/punch/socket_protection.go", r'''//go:build linux
@@ -645,6 +662,14 @@ func listenPunchUDP() (*net.UDPConn, error) {
 		return udp, nil
 	}
 	return net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 0})
+}
+
+type directPunchSocketProtector struct{}
+func (directPunchSocketProtector) Protect(fd int32) bool {
+	return syscall.SetsockoptInt(int(fd), syscall.SOL_SOCKET, 36, 0x4f52) == nil
+}
+func protectPacketConnDirect(pc net.PacketConn) error {
+	return protectPacketConn(pc, directPunchSocketProtector{})
 }
 
 func protectPacketConn(packetConn net.PacketConn, protector wsscore.SocketProtector) error {
