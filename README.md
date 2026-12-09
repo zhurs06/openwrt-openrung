@@ -4,7 +4,7 @@ OpenRung 是网络连接客户端及 LuCI 管理插件。本分支用于 **多�
 
 > 本版本发布 Tag：`openrung-universal-v1.2.6`
 >
-> 原有正式版 `openrung-openwrt-24.10.3-x86_64-v1.2.6+515` 不会被覆盖。本 README 只属于 `feature/universal-arch-adapter` 分支。
+> 原有专版 `openrung-openwrt-24.10.3-x86_64-v1.2.6+515` 保持独立。本 README 对应 Universal 通用版修复与发布分支。
 
 ## 支持与验收范围
 
@@ -168,6 +168,10 @@ logread -e openrung | tail -80
 
 SOCKS5 监听地址固定为 `127.0.0.1:44025`。端口监听只代表本地服务已监听，不代表远端节点一定可用；还应进行实际代理访问测试。
 
+## 本次 IPv6 与 PassWall 修复
+
+本次正式版基于官方 OpenRung Universal 1.2.6 生产逻辑，补齐 IPv6 UDP 双栈打洞、IPv6 PassWall 流量保护、DNS 上游套接字 SO_MARK 保护、IPv6 fwmark 策略路由维护与验证，并通过 Linux AMD64 实际 IPv4/IPv6 TCP/UDP/DNS 套接字标记回归测试及多架构构建检查。IPv6 默认路由尚未就绪时不阻断 IPv4 服务，IPv6 watcher 会持续重试。
+
 ## 网络与兼容性边界
 
 - 保留原有 DNS 处理路径。
@@ -211,14 +215,14 @@ apk del luci-app-openrung openrung-client
 
 通用版自动发布集成在 [Universal architecture cross-compile validation](.github/workflows/test-universal-crosscompile.yml) 工作流中：
 
-1. 仅在 `feature/universal-arch-adapter` 分支开发。
+1. 在 Universal 发布分支维护代码；本次修复分支为 `fix/openrung-universal-1.2.6-ipv6-parity`。
 2. 将客户端和 LuCI 包版本更新为相同版本。
 3. 发布提交信息包含 `[release-universal]` 标记。
 4. 工作流执行 Linux amd64、ARMv5、ARMv7、ARM64 交叉编译；并构建 OpenWrt 24.10.3 x86_64、ARMv5、ARMv7、ARM64 IPK，以及 OpenWrt 25.12.6 x86_64 APKv3。
-5. 所有构建任务成功后，检查安装包元数据、包内 ELF 架构和必要文件，生成覆盖 Release 全部资产的 SHA256SUMS，并自动更新独立 GitHub Release。
+5. 所有构建任务成功后，检查安装包元数据、包内 ELF 架构和必要文件，生成覆盖 Release 全部资产的 SHA256SUMS，并自动更新 Universal GitHub Release。
 6. 如果目标 Universal Release 已存在，工作流只追加 ARM 资产并刷新校验清单；不会改动原有 x86_64 资产，也不会覆盖原专版 Release。
 
-本次 1.2.6 发布使用 Tag `openrung-universal-v1.2.6`。未来发布新版本时，需要同步更新工作流中的版本发布标题和 Tag 规则。
+本次修复版继续使用 Universal 1.2.6 的正式 Tag `openrung-universal-v1.2.6`，更新该 Universal Release 的代码快照、安装包资产和 SHA256SUMS；不会修改原有专版 Tag/Release。安装和卸载命令以上方“官方 Release 安装（推荐）”及“卸载”章节为准。未来升级版本号时，必须同步更新工作流中的版本校验、发布标题和 Tag 规则。
 
 ## 许可证
 
