@@ -127,7 +127,7 @@ replace_once("internal/punch/session.go",
 		return nil, res, err
 	}
 	established := false''',
-'''	sock, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 0})
+'''	sock, err := listenPunchUDP()
 	if err != nil {
 		res.Reason = "socket"
 		return nil, res, err
@@ -562,6 +562,9 @@ import (
 
 // Non-Linux clients retain their platform-native socket policy.
 func protectPacketConn(net.PacketConn, wsscore.SocketProtector) error { return nil }
+func listenPunchUDP() (*net.UDPConn, error) {
+	return net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 0})
+}
 ''')
 
 write_new("internal/punch/socket_protection.go", r'''//go:build linux
@@ -569,6 +572,7 @@ write_new("internal/punch/socket_protection.go", r'''//go:build linux
 package punch
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net"
@@ -580,6 +584,25 @@ import (
 // protectPacketConn marks the already-created UDP socket before the caller can
 // send a reflector, rendezvous, punch, or QUIC packet. It never retries with an
 // unprotected socket.
+// listenPunchUDP prefers an IPv6 dual-stack socket and falls back to IPv4
+// when IPv6 is unavailable. The caller applies SO_MARK before sending packets.
+func listenPunchUDP() (*net.UDPConn, error) {
+	lc := net.ListenConfig{Control: func(network, address string, c syscall.RawConn) error {
+		var setErr error
+		if err := c.Control(func(fd uintptr) {
+			setErr = syscall.SetsockoptInt(int(fd), syscall.IPPROTO_IPV6, syscall.IPV6_V6ONLY, 0)
+		}); err != nil { return err }
+		return setErr
+	}}
+	pc, err := lc.ListenPacket(context.Background(), "udp6", "[::]:0")
+	if err == nil {
+		udp, ok := pc.(*net.UDPConn)
+		if !ok { _ = pc.Close(); return nil, errors.New("dual-stack UDP listener is not UDPConn") }
+		return udp, nil
+	}
+	return net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 0})
+}
+
 func protectPacketConn(packetConn net.PacketConn, protector wsscore.SocketProtector) error {
 	if protector == nil {
 		return errors.New("UDP socket protector is required on Linux; refusing an unprotected socket")
