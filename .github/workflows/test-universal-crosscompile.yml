@@ -192,6 +192,7 @@ jobs:
             ./usr/bin/openrung-client \
             ./etc/init.d/openrung \
             ./usr/libexec/openrung-passwall-guard \
+            ./usr/libexec/openrung-ipv6-policy \
             ./etc/config/openrung \
             ./usr/share/openrung/LICENSE; do
             grep -Fx "$path" "$RUNNER_TEMP/openrung-files"
@@ -290,6 +291,7 @@ jobs:
             usr/bin/openrung-client \
             etc/init.d/openrung \
             usr/libexec/openrung-passwall-guard \
+            usr/libexec/openrung-ipv6-policy \
             etc/config/openrung \
             usr/share/openrung/LICENSE; do
             test -s "$CLIENT_ROOT/$path"
