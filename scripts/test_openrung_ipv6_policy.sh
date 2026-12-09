@@ -56,4 +56,11 @@ if run once; then
   echo "FAIL: conflicting IPv6 fwmark rule was accepted" >&2
   exit 1
 fi
+
+# A pre-existing identical rule is not ours and must survive cleanup.
+echo '1000: from all fwmark 0x4f52/0xffffffff lookup main' > "$IP6_POLICY_STATE"
+run once
+run cleanup
+grep -q 'fwmark 0x4f52/0xffffffff lookup main' "$IP6_POLICY_STATE"
+
 echo "PASS: IPv6 fwmark route idempotency, no-IPv6 deferral, conflict detection and cleanup"
