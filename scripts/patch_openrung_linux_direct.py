@@ -366,6 +366,26 @@ import (
 
 // Exercises the sing-box dialer used by VLESS, then reads SO_MARK from the
 // actual connected kernel socket. This is not a plain Go net.Dialer test.
+func TestSingBoxVLESSDialerAppliesKernelSocketMarkIPv6(t *testing.T) {
+	listener, err := net.Listen("tcp6", "[::1]:0")
+	if err != nil { t.Fatalf("IPv6 loopback unavailable in test runner: %v", err) }
+	defer listener.Close()
+	go func() { conn, e := listener.Accept(); if e == nil { _ = conn.Close() } }()
+	dialer, err := singdialer.NewDefault(context.Background(), option.DialerOptions{AbstractDialerOptions: option.AbstractDialerOptions{RoutingMark: 0x4f52}})
+	if err != nil { t.Fatal(err) }
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second); defer cancel()
+	target := M.SocksaddrFromNetIP(netip.MustParseAddrPort(listener.Addr().String()))
+	conn, err := dialer.DialContext(ctx, "tcp", target)
+	if err != nil { t.Fatalf("sing-box IPv6 VLESS dial: %v", err) }
+	defer conn.Close()
+	sc, ok := conn.(syscall.Conn); if !ok { t.Fatal("IPv6 connection does not expose syscall.Conn") }
+	raw, err := sc.SyscallConn(); if err != nil { t.Fatal(err) }
+	var mark int; var markErr error
+	if err := raw.Control(func(fd uintptr) { mark, markErr = syscall.GetsockoptInt(int(fd), syscall.SOL_SOCKET, 36) }); err != nil { t.Fatal(err) }
+	if markErr != nil { t.Fatal(markErr) }
+	if mark != 0x4f52 { t.Fatalf("IPv6 VLESS SO_MARK=%#x, want 0x4f52", mark) }
+}
+
 func TestSingBoxVLESSDialerAppliesKernelSocketMark4F52(t *testing.T) {
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil { t.Fatal(err) }
