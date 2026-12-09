@@ -1,42 +1,31 @@
 #!/bin/sh
-# Keep OpenRung's direct-WAN mark out of PassWall OUTPUT proxying.
-# Supports nftables and legacy iptables PassWall chain layouts.
-# Only manages rules carrying our ownership comment; never changes routing policy.
+# Keep OpenRung's direct-WAN socket mark out of PassWall OUTPUT proxying.
+# nftables inet chains cover IPv4 and IPv6; legacy backends are handled separately.
+# Only OpenRung-owned rules are removed. No gateway, DHCP, NAT or route is changed.
 set -u
-
 MARK="0x4f52"
 COMMENT="openrung-passwall-guard"
 NFT="$(command -v nft 2>/dev/null || true)"
 IPTABLES="$(command -v iptables 2>/dev/null || true)"
-
+IP6TABLES="$(command -v ip6tables 2>/dev/null || true)"
 log() { logger -t openrung-passwall-guard "$*" 2>/dev/null || true; }
 
-nft_chain_exists() {
-    [ -n "$NFT" ] && "$NFT" list chain inet passwall "$1" >/dev/null 2>&1
-}
-
-nft_backend_active() {
-    nft_chain_exists PSW_OUTPUT_MANGLE || nft_chain_exists PSW_OUTPUT_NAT
-}
-
+nft_chain_exists() { [ -n "$NFT" ] && "$NFT" list chain inet passwall "$1" >/dev/null 2>&1; }
+nft_backend_active() { nft_chain_exists PSW_OUTPUT_MANGLE || nft_chain_exists PSW_OUTPUT_NAT; }
 nft_has_mark_rule() {
     "$NFT" -a list chain inet passwall "$1" 2>/dev/null |
-        grep -Eq "meta mark (0x0*4f52|20306)( counter)? return"
+        grep -Eq 'meta mark (0x0*4f52|20306)( counter)? return'
 }
-
 nft_ensure() {
     "$NFT" list table inet passwall >/dev/null 2>&1 || return 0
     for chain in PSW_OUTPUT_MANGLE PSW_OUTPUT_NAT; do
         nft_chain_exists "$chain" || continue
         if ! nft_has_mark_rule "$chain"; then
-            if "$NFT" insert rule inet passwall "$chain" \
-                meta mark "$MARK" return comment "$COMMENT" >/dev/null 2>&1; then
-                log "installed nftables $MARK bypass in $chain"
-            fi
+            "$NFT" insert rule inet passwall "$chain" meta mark "$MARK" return comment "$COMMENT" >/dev/null 2>&1 &&
+                log "installed dual-stack nftables $MARK bypass in $chain"
         fi
     done
 }
-
 nft_cleanup() {
     [ -n "$NFT" ] || return 0
     for chain in PSW_OUTPUT_MANGLE PSW_OUTPUT_NAT; do
@@ -50,88 +39,63 @@ nft_cleanup() {
     done
 }
 
-iptables_chain_exists() {
-    [ -n "$IPTABLES" ] &&
-        "$IPTABLES" -t "$1" -S "$2" >/dev/null 2>&1
+legacy_chain_exists() {
+    tool="$1"; table="$2"; chain="$3"
+    [ -n "$tool" ] && "$tool" -t "$table" -S "$chain" >/dev/null 2>&1
 }
-
-iptables_has_mark_rule() {
-    table="$1"
-    chain="$2"
-    "$IPTABLES" -t "$table" -S "$chain" 2>/dev/null |
-        grep -E -- "-m mark --mark (0x0*4f52|20306)(/0xffffffff)?" |
-        grep -q -- "-j RETURN"
+legacy_has_mark_rule() {
+    tool="$1"; table="$2"; chain="$3"
+    "$tool" -t "$table" -S "$chain" 2>/dev/null |
+        grep -E -- '-m mark --mark (0x0*4f52|20306)(/0xffffffff)?' |
+        grep -q -- '-j RETURN'
 }
-
-iptables_ensure_chain() {
-    table="$1"
-    chain="$2"
-    iptables_chain_exists "$table" "$chain" || return 0
-    if ! iptables_has_mark_rule "$table" "$chain"; then
-        if "$IPTABLES" -t "$table" -I "$chain" 1 \
-            -m mark --mark "$MARK/0xffffffff" \
-            -m comment --comment "$COMMENT" -j RETURN >/dev/null 2>&1; then
-            log "installed iptables $table/$chain $MARK bypass"
+legacy_ensure_chain() {
+    tool="$1"; table="$2"; chain="$3"
+    legacy_chain_exists "$tool" "$table" "$chain" || return 0
+    if ! legacy_has_mark_rule "$tool" "$table" "$chain"; then
+        if "$tool" -t "$table" -I "$chain" 1 -m mark --mark "$MARK/0xffffffff" -m comment --comment "$COMMENT" -j RETURN >/dev/null 2>&1; then
+            log "installed $tool $table/$chain $MARK bypass"
         fi
     fi
 }
-
-iptables_ensure() {
-    [ -n "$IPTABLES" ] || return 0
-    # The legacy PassWall layout uses PSW_OUTPUT in both tables.
-    iptables_ensure_chain mangle PSW_OUTPUT
-    iptables_ensure_chain nat PSW_OUTPUT
+legacy_ensure() {
+    tool="$1"
+    [ -n "$tool" ] || return 0
+    legacy_ensure_chain "$tool" mangle PSW_OUTPUT
+    legacy_ensure_chain "$tool" nat PSW_OUTPUT
 }
-
-iptables_cleanup_chain() {
-    table="$1"
-    chain="$2"
-    iptables_chain_exists "$table" "$chain" || return 0
-    while "$IPTABLES" -t "$table" -C "$chain" \
-        -m mark --mark "$MARK/0xffffffff" \
-        -m comment --comment "$COMMENT" -j RETURN >/dev/null 2>&1; do
-        "$IPTABLES" -t "$table" -D "$chain" \
-            -m mark --mark "$MARK/0xffffffff" \
-            -m comment --comment "$COMMENT" -j RETURN >/dev/null 2>&1 || break
+legacy_cleanup_chain() {
+    tool="$1"; table="$2"; chain="$3"
+    legacy_chain_exists "$tool" "$table" "$chain" || return 0
+    while "$tool" -t "$table" -C "$chain" -m mark --mark "$MARK/0xffffffff" -m comment --comment "$COMMENT" -j RETURN >/dev/null 2>&1; do
+        "$tool" -t "$table" -D "$chain" -m mark --mark "$MARK/0xffffffff" -m comment --comment "$COMMENT" -j RETURN >/dev/null 2>&1 || break
     done
 }
-
-iptables_cleanup() {
-    [ -n "$IPTABLES" ] || return 0
-    iptables_cleanup_chain mangle PSW_OUTPUT
-    iptables_cleanup_chain nat PSW_OUTPUT
+legacy_cleanup() {
+    tool="$1"
+    [ -n "$tool" ] || return 0
+    legacy_cleanup_chain "$tool" mangle PSW_OUTPUT
+    legacy_cleanup_chain "$tool" nat PSW_OUTPUT
 }
-
 ensure_rules() {
     if nft_backend_active; then
         nft_ensure
     else
-        iptables_ensure
+        legacy_ensure "$IPTABLES"
+        legacy_ensure "$IP6TABLES"
     fi
 }
-
 cleanup_rules() {
-    # Clean only rules explicitly owned by this guard, in either backend.
     nft_cleanup
-    iptables_cleanup
+    legacy_cleanup "$IPTABLES"
+    legacy_cleanup "$IP6TABLES"
 }
-
 case "${1:-watch}" in
-    once)
-        ensure_rules
-        ;;
-    cleanup)
-        cleanup_rules
-        ;;
+    once) ensure_rules ;;
+    cleanup) cleanup_rules ;;
     watch)
         trap 'exit 0' INT TERM
-        while :; do
-            ensure_rules
-            sleep 1
-        done
+        while :; do ensure_rules; sleep 1; done
         ;;
-    *)
-        echo "Usage: $0 {watch|once|cleanup}" >&2
-        exit 2
-        ;;
+    *) echo "Usage: $0 {watch|once|cleanup}" >&2; exit 2 ;;
 esac
