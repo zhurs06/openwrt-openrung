@@ -70,6 +70,10 @@ start_service() {
     fi
 
     if [ -x "$IPV6_POLICY" ]; then
+        "$IPV6_POLICY" once || {
+            logger -t openrung "IPv6 fwmark policy route failed verification; refusing unsafe startup"
+            return 1
+        }
         procd_open_instance ipv6_policy
         procd_set_param command "$IPV6_POLICY" watch
         procd_set_param respawn 3600 5 0
