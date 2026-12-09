@@ -15,13 +15,17 @@ rule_line() {
     "$IP" -6 rule show 2>/dev/null |
         grep -E "fwmark (0x0*4f52|20306)(/0xffffffff)? .*lookup main([[:space:]]|$)"
 }
+verify_marked_route() {
+    route_probe="$("$IP" -6 route get 2001:4860:4860::8888 mark "$MARK" 2>/dev/null)" || { log "marked IPv6 route lookup failed"; return 1; }
+    printf "%s\\n" "$route_probe" | grep -Eq " dev [^ ]+" || { log "marked IPv6 route lookup returned no egress device: $route_probe"; return 1; }
+}
 ensure_rule() {
     [ -n "$IP" ] || { log "iproute2 missing; IPv6 policy check unavailable"; return 1; }
     if ! "$IP" -6 route show table main default 2>/dev/null | grep -q '^default'; then
         log "IPv6 default route unavailable; IPv6 bypass rule deferred"
         return 0
     fi
-    if rule_line >/dev/null 2>&1; then return 0; fi
+    if rule_line >/dev/null 2>&1; then verify_marked_route; return $?; fi
     conflict="$("$IP" -6 rule show 2>/dev/null | grep -E "fwmark (0x0*4f52|20306)(/0xffffffff)? " || true)"
     if [ -n "$conflict" ]; then
         log "conflicting IPv6 fwmark rule found: $conflict"
@@ -39,8 +43,7 @@ ensure_rule() {
         return 1
     fi
     rule_line >/dev/null 2>&1 || { log "IPv6 fwmark policy rule did not verify after installation"; return 1; }
-    route_probe="$("$IP" -6 route get 2001:4860:4860::8888 mark "$MARK" 2>/dev/null)" || { log "marked IPv6 route lookup failed"; return 1; }
-    printf "%s\n" "$route_probe" | grep -Eq " dev [^ ]+" || { log "marked IPv6 route lookup returned no egress device: $route_probe"; return 1; }
+    verify_marked_route
 }
 cleanup_rule() {
     [ -n "$IP" ] || return 0
