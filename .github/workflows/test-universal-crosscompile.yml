@@ -65,6 +65,11 @@ jobs:
         run: sh scripts/test_passwall_guard.sh
       - name: Test legacy iptables PassWall guard
         run: sh scripts/test_passwall_guard_iptables.sh
+      - name: Test IPv6 PassWall and policy route guards
+        run: |
+          sh -n package/openrung-client/files/openrung-ipv6-policy
+          sh scripts/test_passwall_guard_ipv6.sh package/openrung-client/files/openrung-passwall-guard
+          sh scripts/test_openrung_ipv6_policy.sh package/openrung-client/files/openrung-ipv6-policy
       - name: Set Go
         uses: actions/setup-go@v5
         with:
