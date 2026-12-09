@@ -81,6 +81,7 @@ jobs:
             internal/enginepunch/enginepunch.go \
             internal/punch/session.go \
             internal/punch/socket_protection.go \
+            internal/punch/socket_protection_other.go \
             internal/punch/socket_protection_test.go \
             connectcore/client/singbox_config.go \
             connectcore/client/singbox_config_test.go
@@ -161,6 +162,10 @@ jobs:
           install -m 0755 \
             package/openrung-client/openrung-passwall-guard \
             work/client/usr/libexec/openrung-passwall-guard
+
+          install -m 0755 \
+            package/openrung-client/openrung-ipv6-policy \
+            work/client/usr/libexec/openrung-ipv6-policy
 
           # opkg runs this after installation to register the init script.
           install -m 0755 \
