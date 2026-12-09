@@ -8,7 +8,7 @@ MARK="0x4f52"
 MASK="0xffffffff"
 PREF="1000"
 TABLE="main"
-STATE="/var/run/openrung-ipv6-policy.owned"
+STATE="${OPENRUNG_IPV6_POLICY_STATE:-/var/run/openrung-ipv6-policy.owned}"
 TAG="openrung-ipv6-policy"
 log() { logger -t "$TAG" "$*" 2>/dev/null || true; }
 rule_line() {
