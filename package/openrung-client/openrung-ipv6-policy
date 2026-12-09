@@ -39,6 +39,8 @@ ensure_rule() {
         return 1
     fi
     rule_line >/dev/null 2>&1 || { log "IPv6 fwmark policy rule did not verify after installation"; return 1; }
+    route_probe="$("$IP" -6 route get 2001:4860:4860::8888 mark "$MARK" 2>/dev/null)" || { log "marked IPv6 route lookup failed"; return 1; }
+    printf "%s\n" "$route_probe" | grep -Eq " dev [^ ]+" || { log "marked IPv6 route lookup returned no egress device: $route_probe"; return 1; }
 }
 cleanup_rule() {
     [ -n "$IP" ] || return 0
