@@ -382,6 +382,7 @@ jobs:
           sh -n package/openrung-client/openrung.postinst
           sh -n package/openrung-client/openrung.prerm
           sh -n package/openrung-client/openrung-passwall-guard
+          sh -n package/openrung-client/openrung-ipv6-policy
 
           for pkg in \
             openrung-client_${PACKAGE_VERSION}_x86_64.ipk \
@@ -473,6 +474,8 @@ jobs:
           sh -n package/openrung-client/openrung-passwall-guard
           sh -n package/openrung-client/openrung.prerm
           sh scripts/test_passwall_guard.sh package/openrung-client/openrung-passwall-guard
+          sh scripts/test_passwall_guard_ipv6.sh package/openrung-client/openrung-passwall-guard
+          sh scripts/test_openrung_ipv6_policy.sh package/openrung-client/openrung-ipv6-policy
 
       - name: Download previous OpenWrt 24.10.3 x86_64 IPK build for upgrade test
         env:
@@ -543,6 +546,7 @@ jobs:
               test -x /etc/init.d/openrung
               test -x /usr/libexec/openrung-client.bin
               test -x /usr/libexec/openrung-passwall-guard
+              test -x /usr/libexec/openrung-ipv6-policy
               echo "PASS: old release installed, new ${PACKAGE_VERSION} upgraded in place on 24.10.3"
             '
 
