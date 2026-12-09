@@ -554,7 +554,12 @@ func TestProtectedIPv6DNSQuerySetsKernelSocketMark4F52(t *testing.T) {
 	defer pc.Close()
 	server := &dns.Server{PacketConn: pc, Handler: dns.HandlerFunc(func(w dns.ResponseWriter, r *dns.Msg) {
 		m := new(dns.Msg); m.SetReply(r)
-		m.Answer = append(m.Answer, &dns.A{Hdr: dns.RR_Header{Name:r.Question[0].Name, Rrtype:dns.TypeA, Class:dns.ClassINET, Ttl:30}, A:net.ParseIP("192.0.2.12").To4()})
+		switch r.Question[0].Qtype {
+		case dns.TypeAAAA:
+			m.Answer = append(m.Answer, &dns.AAAA{Hdr: dns.RR_Header{Name:r.Question[0].Name, Rrtype:dns.TypeAAAA, Class:dns.ClassINET, Ttl:30}, AAAA:net.ParseIP("2001:db8::12")})
+		case dns.TypeA:
+			m.Answer = append(m.Answer, &dns.A{Hdr: dns.RR_Header{Name:r.Question[0].Name, Rrtype:dns.TypeA, Class:dns.ClassINET, Ttl:30}, A:net.ParseIP("192.0.2.12").To4()})
+		}
 		_ = w.WriteMsg(m)
 	})}
 	go func(){ _ = server.ActivateAndServe() }()
