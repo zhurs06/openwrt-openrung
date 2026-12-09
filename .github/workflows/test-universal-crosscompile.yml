@@ -429,7 +429,7 @@ jobs:
 
   release-universal:
     name: Publish OpenRung Universal 1.2.6
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/universal-arch-adapter' && contains(github.event.head_commit.message, '[release-universal]') }}
+    if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/universal-arch-adapter' || github.ref == 'refs/heads/fix/openrung-universal-1.2.6-ipv6-parity') && contains(github.event.head_commit.message, '[release-universal]') }}
     needs:
       - cross-compile
       - package-openwrt-sdk
@@ -469,9 +469,10 @@ jobs:
           test "$CLIENT_RELEASE" = "1"
           test "$LUCI_RELEASE" = "1"
           TAG="openrung-universal-v${VERSION}"
-          test "$GITHUB_REF" = "refs/heads/feature/universal-arch-adapter"
-          git fetch origin feature/universal-arch-adapter
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/feature/universal-arch-adapter
+          RELEASE_BRANCH="${GITHUB_REF#refs/heads/}"
+          test "$RELEASE_BRANCH" = "feature/universal-arch-adapter" || test "$RELEASE_BRANCH" = "fix/openrung-universal-1.2.6-ipv6-parity"
+          git fetch origin "$RELEASE_BRANCH"
+          git merge-base --is-ancestor "$GITHUB_SHA" "origin/$RELEASE_BRANCH"
 
           find_artifact() {
             find "release-artifacts/$1" -type f -name "$2" -print -quit
@@ -574,7 +575,7 @@ jobs:
           - OpenWrt 25.12.6 x86_64 APKv3：CI 构建及包结构验证通过
           - ARM 设备没有进行真实硬件验收，不宣称已实机测试
 
-          本次发布仅从 feature/universal-arch-adapter 分支产生。正式版 main 分支及原有专版 Release 保持不变。
+          本次发布从 Universal 发布分支产生。正式版 main 分支及原有专版 Release 保持不变。
           NOTES
 
           # The existing universal release is expected; update only its own tag to this exact successful source commit.
