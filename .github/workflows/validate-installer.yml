@@ -36,7 +36,9 @@ jobs:
       - name: Verify Universal architecture and package-manager detection
         run: |
           set -euo pipefail
-          grep -Fq 'openrung-universal-v*' install.sh
+          grep -Fq 'releases/tags/openrung-universal-v1.2.6' install.sh
+          grep -Fq 'openrung-universal-v1.2.6' install.sh
+          ! grep -Fq 'releases/latest' install.sh
           grep -Fq 'x86_64|amd64' install.sh
           grep -Fq 'aarch64|arm64' install.sh
           grep -Fq 'armv7l|armv7*' install.sh
