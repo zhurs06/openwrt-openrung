@@ -2,7 +2,7 @@
 
 OpenRung 是网络连接客户端及 LuCI 管理插件。当前默认正式安装目标为 **多架构通用版 Universal 1.2.6**，适配表中列出的 OpenWrt 版本、CPU 架构和包管理器；原有 x86_64 专版继续独立保留。
 
-> **当前 GitHub Latest 正式稳定版：** `openrung-universal-v1.2.6`
+> **固定默认安装版本：** `openrung-universal-v1.2.6`（OpenRung Universal 1.2.6）
 >
 > 原有专版 `openrung-openwrt-24.10.3-x86_64-v1.2.6+515` 独立保留，不覆盖其 Tag、Release 或安装包。
 
@@ -29,7 +29,7 @@ OpenRung 是网络连接客户端及 LuCI 管理插件。当前默认正式安�
 wget -O /tmp/openrung-install.sh https://raw.githubusercontent.com/mengxianbo/openwrt-openrung/main/install.sh && sh /tmp/openrung-install.sh
 ```
 
-安装器会自动识别 CPU、固件版本、opkg/APKv3 及设备声明的 ABI，从 GitHub Latest 正式 Universal Release 选择对应客户端和 LuCI 包，下载后逐个校验 SHA256，再执行安装和服务启动。若设备已有 curl，也可以使用：
+安装器会自动识别 CPU、固件版本、opkg/APKv3 及设备声明的 ABI，只从固定 Release `openrung-universal-v1.2.6` 选择对应客户端和 LuCI 包，下载后逐个校验 SHA256，再执行安装和服务启动。若设备已有 curl，也可以使用：
 
 ```sh
 curl -fL https://raw.githubusercontent.com/mengxianbo/openwrt-openrung/main/install.sh -o /tmp/openrung-install.sh && sh /tmp/openrung-install.sh
@@ -235,7 +235,7 @@ LuCI「服务 → OpenRung」提供连接控制：
 - 原专版资产不由 Universal 1.2.6 覆盖。
 - 原专版 Tag、Release 和原有安装包继续独立保留。
 
-**一键安装器说明：** `install.sh` 已升级为 Universal 自动识别安装器，默认跟随 GitHub Latest 正式 Universal Release。原专版 Release、Tag 和安装包保持独立，不会被安装器修改；如果设备不在支持矩阵内，安装器会停止，不会强行安装。
+**一键安装器说明：** `install.sh` 已升级为 Universal 自动识别安装器，固定下载 `openrung-universal-v1.2.6`，不会随 Latest 指针漂移。原专版 Release、Tag 和安装包保持独立，不会被安装器修改；如果设备不在支持矩阵内，安装器会停止，不会强行安装。
 
 ## 自动构建与发布
 
