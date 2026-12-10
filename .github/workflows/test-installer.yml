@@ -21,8 +21,10 @@ jobs:
       - name: Assert Universal auto-detection and safety contract
         run: |
           set -euo pipefail
-          grep -Fq 'releases/latest' install.sh
-          grep -Fq 'openrung-universal-v*' install.sh
+          grep -Fq 'releases/tags/openrung-universal-v1.2.6' install.sh
+          grep -Fq 'openrung-universal-v1.2.6' install.sh
+          ! grep -Fq 'releases/latest' install.sh
+          grep -Fq 'openrung-universal-v1.2.6' install.sh
           grep -Fq 'opkg print-architecture' install.sh
           grep -Fq 'apk --print-arch' install.sh
           grep -Fq 'sha256sum -c selected.sha256' install.sh
