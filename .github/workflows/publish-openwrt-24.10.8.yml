@@ -39,7 +39,7 @@ jobs:
               raise SystemExit('Selected run must be a successful completed push on the 24.10.8 release branch')
           if run.get('event') != 'push':
               raise SystemExit('Only release-branch push builds can publish')
-          Path('source-sha.txt').write_text(run['head_sha'] + '\\n')
+          Path('source-sha.txt').write_text(run['head_sha'] + '\n')
           print('Verified source SHA:', run['head_sha'])
           PY
           echo "SOURCE_SHA=$(cat source-sha.txt)" >> "$GITHUB_ENV"
@@ -64,13 +64,13 @@ jobs:
           gzip -t luci-app-openrung_all.ipk
           tar -tzf openrung-client_x86_64.ipk >/dev/null
           tar -tzf luci-app-openrung_all.ipk >/dev/null
-          if find . -maxdepth 1 -type f \\( -name '*.apk' -o -iname '*arm*' -o -iname '*aarch64*' \\) | grep -q .; then
+          if find . -maxdepth 1 -type f \( -name '*.apk' -o -iname '*arm*' -o -iname '*aarch64*' \) | grep -q .; then
             echo 'Unexpected APK or ARM asset in single-target release payload' >&2
             exit 1
           fi
           VERSIONED_CLIENT=$(find . -maxdepth 1 -type f -name 'openrung-client_*_x86_64.ipk' ! -name 'openrung-client_x86_64.ipk' -print -quit)
           test -n "$VERSIONED_CLIENT"
-          VERSION=$(basename "$VERSIONED_CLIENT" | sed -E 's/^openrung-client_(.*)_x86_64\\.ipk$/\\1/')
+          VERSION=$(basename "$VERSIONED_CLIENT" | sed -E 's/^openrung-client_(.*)_x86_64\.ipk$/\\1/')
           [[ "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+\\+[0-9]+$ ]] || { echo "Unexpected package version: $VERSION" >&2; exit 1; }
           TAG="openrung-openwrt-24.10.8-x86_64-v${VERSION}"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
