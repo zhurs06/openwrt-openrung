@@ -2,7 +2,7 @@
 # OpenRung Universal auto-detecting installer
 set -eu
 REPO="mengxianbo/openwrt-openrung"
-API_URL="https://api.github.com/repos/$REPO/releases/latest"
+API_URL="https://api.github.com/repos/$REPO/releases/tags/openrung-universal-v1.2.6"
 WORK="/tmp/openrung-install"
 PORT=44025
 say(){ printf '%s\n' "[OpenRung] $*"; }
@@ -57,11 +57,11 @@ say "安装包：$CLIENT + $LUCI ($FORMAT)"
 mkdir -p "$WORK"; cd "$WORK"; rm -f "$CLIENT" "$LUCI" SHA256SUMS selected.sha256 release.json
 download "$API_URL" release.json
 TAG="$(jv tag_name release.json)"; PRE="$(jv prerelease release.json)"; DRAFT="$(jv draft release.json)"
-case "$TAG" in openrung-universal-v*) : ;; *) die "Latest Release 不是 Universal 通用版（检测到 $TAG），为避免误装专版而停止。" ;; esac
+[ "$TAG" = "openrung-universal-v1.2.6" ] || die "Release 标签不是固定默认版本 openrung-universal-v1.2.6（检测到 $TAG），停止安装。"
 [ "$PRE" = false ] && [ "$DRAFT" = false ] || die "Latest Release 为预发布版、草稿或状态不明。"
 case "$TAG" in */*|*..*) die "Release 标签格式不安全。" ;; esac
 BASE="https://github.com/$REPO/releases/download/$TAG"
-say "采用最新正式通用版：$TAG"
+say "采用固定默认安装版本：OpenRung Universal 1.2.6 ($TAG)"
 download "$BASE/SHA256SUMS" SHA256SUMS
 download "$BASE/$CLIENT" "$CLIENT"; download "$BASE/$LUCI" "$LUCI"
 verify "$CLIENT"; verify "$LUCI"
