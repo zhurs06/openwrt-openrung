@@ -49,7 +49,9 @@ jobs:
           grep -Fq 'armv5*' install.sh
           grep -Fq 'command -v opkg' install.sh
           grep -Fq 'apk --print-arch' install.sh
-          grep -Fq 'openrung-universal-v*' install.sh
+          grep -Fq 'releases/tags/openrung-universal-v1.2.6' install.sh
+          grep -Fq 'openrung-universal-v1.2.6' install.sh
+          ! grep -Fq 'releases/latest' install.sh
           grep -Fq 'sha256sum -c selected.sha256' install.sh
           grep -Fq 'openrung-client_x86_64.ipk' install.sh
           grep -Fq 'openrung-client_arm_xscale.ipk' install.sh
