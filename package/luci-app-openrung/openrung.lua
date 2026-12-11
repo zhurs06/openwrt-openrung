@@ -32,6 +32,7 @@ dns_cache.description = translate("仅用于 OpenRung 自身 DNS 查询；超时
 
 local broker_domain = s:option(Value, "broker_domain", translate("官方 Broker 域名"))
 broker_domain.rmempty = false
+broker_domain.readonly = false
 broker_domain.default = "broker.openrung.org"
 broker_domain.description = translate("默认保留官方候选入口竞速和故障切换。只有修改为新域名后才覆盖 Broker 地址；修改时必须验证 root 密码。仅填写域名，不要填写 https:// 或端口。")
 function broker_domain.validate(self, value)
