@@ -563,6 +563,8 @@ jobs:
               test -x /usr/libexec/openrung-client.bin
               test -x /usr/libexec/openrung-passwall-guard
               test -x /usr/libexec/openrung-ipv6-policy
+              test -s /usr/lib/lua/luci/view/cbi/openrung_broker_domain.htm
+              grep -Fq "option broker_domain 'broker.openrung.org'" /etc/config/openrung
               echo "PASS: previous x86_64 package upgraded in place on OpenWrt 24.10.8"
             '
 
