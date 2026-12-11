@@ -4,7 +4,7 @@
 
 | 项目 | 目标 |
 |---|---|
-| 固件 | OpenWrt 24.10.8 r28872-daca7c049b |
+| 固件 | OpenWrt 24.10.8 r29233-443ec4032a |
 | LuCI | openwrt-24.10 / 25.250.61039~923f8d9 |
 | CPU | x86_64 / amd64 |
 | OpenWrt 目标 | x86/64 |
@@ -28,8 +28,8 @@ ARM、ARM64、ARMv7、APK、OpenWrt 其他版本，以及 ImmortalWrt、iStoreOS
 ## 必须通过的自动化检查
 
 1. Go 单元测试。
-2. Linux VLESS TCP 实际 Socket `SO_MARK=0xff`。
-3. UDP 打洞实际 Socket `SO_MARK=0xff`。
+2. Linux VLESS TCP 实际 Socket `SO_MARK=0x4f52`。
+3. UDP 打洞实际 Socket `SO_MARK=0x4f52`。
 4. SO_MARK 设置失败时 Fail Closed。
 5. DNS 环境变量正确传递。
 6. IPK 结构、架构、SHA256 检查。
