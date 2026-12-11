@@ -260,6 +260,7 @@ jobs:
           mkdir -p work/luci/CONTROL
           mkdir -p work/luci/usr/lib/lua/luci/controller
           mkdir -p work/luci/usr/lib/lua/luci/model/cbi/openrung
+          mkdir -p work/luci/usr/lib/lua/luci/view/cbi
 
           install -m 0644 \
             package/luci-app-openrung/controller.lua \
@@ -268,6 +269,10 @@ jobs:
           install -m 0644 \
             package/luci-app-openrung/openrung.lua \
             work/luci/usr/lib/lua/luci/model/cbi/openrung/main.lua
+
+          install -m 0644 \
+            package/luci-app-openrung/luasrc/view/cbi/openrung_broker_domain.htm \
+            work/luci/usr/lib/lua/luci/view/cbi/openrung_broker_domain.htm
 
           cat > work/luci/CONTROL/control <<EOF
           Package: luci-app-openrung
