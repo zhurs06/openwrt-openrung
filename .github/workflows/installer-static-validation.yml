@@ -85,7 +85,12 @@ jobs:
           grep -Fq 'CHAINS="PSW_OUTPUT_MANGLE PSW_OUTPUT_NAT"' package/openrung-client/openrung-passwall-guard
           grep -Fq 'meta mark "$MARK" return comment "$COMMENT"' package/openrung-client/openrung-passwall-guard
           grep -Fq 'sleep 1' package/openrung-client/openrung-passwall-guard
-          ! grep -Eq 'iptables|ip6tables' package/openrung-client/openrung-passwall-guard
+          # The production guard deliberately retains a scoped legacy fallback
+          # for routers where PassWall still exposes iptables PSW_OUTPUT chains.
+          # It never edits global firewall/NAT chains; shell tests exercise ownership.
+          grep -Fq 'legacy_ensure "$IPTABLES"' package/openrung-client/openrung-passwall-guard
+          grep -Fq 'legacy_ensure "$IP6TABLES"' package/openrung-client/openrung-passwall-guard
+          grep -Fq 'legacy_cleanup "$IPTABLES"' package/openrung-client/openrung-passwall-guard
       - name: Verify release publisher is target-specific and immutable
         run: |
           set -euo pipefail
