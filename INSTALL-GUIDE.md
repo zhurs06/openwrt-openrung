@@ -1,6 +1,6 @@
 # OpenRung 安装指南
 
-当前仅支持官方 OpenWrt 24.10.8 r28872-daca7c049b、x86_64/amd64、opkg/IPK。
+当前仅支持官方 OpenWrt 24.10.8 r29233-443ec4032a、x86_64/amd64、opkg/IPK。
 
 ## 一键安装
 
