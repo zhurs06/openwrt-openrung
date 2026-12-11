@@ -495,20 +495,21 @@ jobs:
           sh scripts/test_passwall_guard_nft_ip6.sh package/openrung-client/openrung-passwall-guard
           timeout 30s sh scripts/test_openrung_ipv6_policy.sh package/openrung-client/openrung-ipv6-policy
 
-      - name: Download previous x86_64 IPK build for upgrade test
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Prepare previous-version IPK fixture for upgrade test
         run: |
           set -euo pipefail
-          mkdir -p upgrade-test
-          # Previous package is architecture-compatible; perform the upgrade test on the
-          # exact OpenWrt 24.10.8 x86/64 rootfs used by the target firmware.
-          gh run download 47619008849 \
-            --repo "${GITHUB_REPOSITORY}" \
-            --name openrung-openwrt-ipk \
-            --dir upgrade-test
-          mv upgrade-test/openrung-client_x86_64.ipk upgrade-test/old-openrung-client.ipk
-          mv upgrade-test/luci-app-openrung_all.ipk upgrade-test/old-luci-app-openrung.ipk
+          mkdir -p upgrade-test/legacy-client upgrade-test/legacy-luci
+          cp -a work/client/. upgrade-test/legacy-client/
+          cp -a work/luci/. upgrade-test/legacy-luci/
+          # Model the previous Universal package's user config without executing
+          # historical postinst scripts that require a running procd/ubus daemon.
+          # This isolates opkg's real conffile/version upgrade behavior.
+          sed -i "/^[[:space:]]*option broker_domain /d" upgrade-test/legacy-client/etc/config/openrung
+          sed -i 's/^Version: .*/Version: 1.2.6+fixture/' upgrade-test/legacy-client/CONTROL/control
+          sed -i 's/^Version: .*/Version: 1.2.6+fixture/' upgrade-test/legacy-luci/CONTROL/control
+          rm -f upgrade-test/legacy-client/CONTROL/postinst upgrade-test/legacy-client/CONTROL/prerm
+          python3 build_ipk.py upgrade-test/legacy-client upgrade-test/old-openrung-client.ipk
+          python3 build_ipk.py upgrade-test/legacy-luci upgrade-test/old-luci-app-openrung.ipk
           test -s upgrade-test/old-openrung-client.ipk
           test -s upgrade-test/old-luci-app-openrung.ipk
 
