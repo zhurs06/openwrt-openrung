@@ -2,7 +2,7 @@
 
 ## 当前正式发布目标
 
-OpenRung 当前只发布官方 OpenWrt 24.10.3 r28872-daca7c049b 的 x86_64/amd64 IPK 组合。
+OpenRung 当前只发布官方 OpenWrt 24.10.8 r29233-443ec4032a 的 x86_64/amd64 IPK 组合。
 
 ### 正式 Release 资产
 
@@ -16,4 +16,4 @@ OpenRung 当前只发布官方 OpenWrt 24.10.3 r28872-daca7c049b 的 x86_64/amd6
 
 历史 Release `openrung-x86_64-universal-v1.1.0` 曾包含多个固件版本、ARM 和 APK 资产。它们仅保留作历史记录，不再代表当前支持范围，也不应被新安装器选择。
 
-新版本发布前必须先通过唯一构建工作流中的 Go、Socket 标记、Fail Closed、IPK 结构、SHA256、OpenWrt 24.10.3 rootfs 安装与升级测试。CI 通过不代表四种真实部署场景都已完成实机验收。
+新版本发布前必须先通过唯一构建工作流中的 Go、Socket 标记、Fail Closed、IPK 结构、SHA256、OpenWrt 24.10.8 rootfs 安装与升级测试。CI 通过不代表四种真实部署场景都已完成实机验收。

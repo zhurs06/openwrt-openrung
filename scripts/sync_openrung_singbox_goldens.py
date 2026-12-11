@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Synchronize only intentional Linux socket-routing deltas in Sing-box goldens.
+"""Synchronize intentional Linux socket-routing, DNS-cache, and fake-IP deltas.
 
-Every VLESS proxy outbound receives routing_mark=0x4f52. The reserved fake-IP
-range rejection is expected only when the generated DNS config actually has a
-fakeip server; ordinary TUN and split-tunnel configs must not receive it.
+Every VLESS proxy outbound receives routing_mark=0x4f52. TCP DNS configs use
+the bounded TTL-respecting cache. The reserved fake-IP range rejection is
+expected only when the generated DNS config actually has a fakeip server.
 """
 from pathlib import Path
 import json
@@ -27,7 +27,15 @@ for path in sorted(golden_dir.glob("*.golden.json")):
             checked_vless += 1
             outbound["routing_mark"] = 20306
 
-    dns_servers = data.get("dns", {}).get("servers", [])
+    dns_config = data.get("dns", {})
+    dns_servers = dns_config.get("servers", [])
+    if any(
+        isinstance(server, dict) and server.get("type") == "tcp"
+        for server in dns_servers
+    ):
+        dns_config["disable_cache"] = False
+        dns_config["disable_expire"] = False
+        dns_config["cache_capacity"] = 4096
     fakeip_enabled = any(
         isinstance(server, dict)
         and server.get("tag") == "fakeip"
