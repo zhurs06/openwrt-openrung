@@ -503,14 +503,18 @@ jobs:
           cp -a work/luci/. upgrade-test/legacy-luci/
           cp -a work/client/. upgrade-test/current-client/
           cp -a work/luci/. upgrade-test/current-luci/
-          # Exercise opkg's actual version and conffile handling independently
-          # of maintainer scripts, which require a running OpenWrt procd/ubus.
-          # The real scripts are syntax-checked and package contents verified above.
-          sed -i "/^[[:space:]]*option broker_domain /d" upgrade-test/legacy-client/etc/config/openrung
+          # Exercise opkg package-version upgrades in the minimal rootfs without
+          # invoking its conffile helper. On this stock 24.10.8 rootfs, opkg's
+          # generated "existing" helper exits with a shell syntax error when
+          # processing conffiles without a running OpenWrt service environment.
+          # Keep user-config preservation deterministic: seed the old config
+          # after the legacy install, and omit config payload/conffile metadata
+          # from these isolated upgrade fixtures. Production IPKs retain both.
           sed -i 's/^Version: .*/Version: 1.2.6+fixture/' upgrade-test/legacy-client/CONTROL/control
           sed -i 's/^Version: .*/Version: 1.2.6+fixture/' upgrade-test/legacy-luci/CONTROL/control
           for dir in legacy-client legacy-luci current-client current-luci; do
-            rm -f "upgrade-test/$dir/CONTROL/postinst" "upgrade-test/$dir/CONTROL/prerm"
+            rm -f "upgrade-test/$dir/CONTROL/postinst" "upgrade-test/$dir/CONTROL/prerm" "upgrade-test/$dir/CONTROL/conffiles"
+            rm -f "upgrade-test/$dir/etc/config/openrung"
           done
           python3 build_ipk.py upgrade-test/legacy-client upgrade-test/old-openrung-client.ipk
           python3 build_ipk.py upgrade-test/legacy-luci upgrade-test/old-luci-app-openrung.ipk
