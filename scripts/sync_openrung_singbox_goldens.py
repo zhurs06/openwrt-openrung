@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Synchronize intentional Linux socket-routing, DNS-cache, and fake-IP deltas.
+"""Synchronize intentional Linux socket-routing, DNS-cache, multiplex, and fake-IP deltas.
 
-Every VLESS proxy outbound receives routing_mark=0x4f52. TCP DNS configs use
-the bounded TTL-respecting cache. The reserved fake-IP range rejection is
+Every VLESS proxy outbound receives routing_mark=0x4f52 and conservative smux
+multiplexing. TCP DNS configs use the bounded TTL-respecting cache. The reserved fake-IP range rejection is
 expected only when the generated DNS config actually has a fakeip server.
 """
 from pathlib import Path
@@ -26,6 +26,13 @@ for path in sorted(golden_dir.glob("*.golden.json")):
         if outbound.get("tag") == "proxy" and outbound.get("type") == "vless":
             checked_vless += 1
             outbound["routing_mark"] = 20306
+            outbound["multiplex"] = {
+                "enabled": True,
+                "protocol": "smux",
+                "max_connections": 4,
+                "min_streams": 4,
+                "padding": False,
+            }
 
     dns_config = data.get("dns", {})
     dns_servers = dns_config.get("servers", [])
