@@ -91,6 +91,12 @@ jobs:
           grep -Fq 'legacy_ensure "$IPTABLES"' package/openrung-client/openrung-passwall-guard
           grep -Fq 'legacy_ensure "$IP6TABLES"' package/openrung-client/openrung-passwall-guard
           grep -Fq 'legacy_cleanup "$IPTABLES"' package/openrung-client/openrung-passwall-guard
+          grep -Fq 'option broker_domain' package/openrung-client/openrung.config
+          ! grep -Eq 'broker_domain_password|root_password' package/openrung-client/openrung.config
+          grep -Fq 'sys.user.checkpasswd("root", password)' package/luci-app-openrung/openrung.lua
+          grep -Fq 'broker_domain.template = "cbi/openrung_broker_domain"' package/luci-app-openrung/openrung.lua
+          test -s package/luci-app-openrung/luasrc/view/cbi/openrung_broker_domain.htm
+          grep -Fq 'openrung_broker_domain.htm' .github/workflows/build.yml
       - name: Verify release publisher is target-specific and immutable
         run: |
           set -euo pipefail
