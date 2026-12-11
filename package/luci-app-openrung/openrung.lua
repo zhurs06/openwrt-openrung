@@ -33,50 +33,40 @@ dns_cache.description = translate("仅用于 OpenRung 自身 DNS 查询；超时
 local broker_domain = s:option(Value, "broker_domain", translate("官方 Broker 域名"))
 broker_domain.rmempty = false
 broker_domain.default = "broker.openrung.org"
-local broker_domain_description = translate("默认保留官方候选入口竞速和故障切换。只有修改为新域名后才覆盖 Broker 地址；修改时必须验证 root 密码。仅填写域名，不要填写 https:// 或端口。")
+broker_domain.description = translate("默认保留官方候选入口竞速和故障切换。只有修改为新域名后才覆盖 Broker 地址；修改时必须验证 root 密码。仅填写域名，不要填写 https:// 或端口。")
 local original_domain = broker_domain:cfgvalue("main") or "broker.openrung.org"
 local original_domain_js = string.format("%q", original_domain)
-broker_domain.description = broker_domain_description .. [[
-<script type="text/javascript">
-(function() {
-    var original = ]] .. original_domain_js .. [[;
-    function bindBrokerDomainPrompt() {
-        var field = document.getElementById("cbid.openrung.main.broker_domain");
-        if (!field || field.getAttribute("data-openrung-domain-bound")) return;
-        field.setAttribute("data-openrung-domain-bound", "1");
-        field.addEventListener("change", function() {
-            if (field.value === original) return;
-            var overlay = document.createElement("div");
-            overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px";
-            var panel = document.createElement("div");
-            panel.style.cssText = "background:var(--content-bg,#fff);color:var(--text-color,#222);border-radius:8px;padding:22px;width:min(420px,100%);box-shadow:0 8px 32px rgba(0,0,0,.35)";
-            var heading = document.createElement("h3"); heading.textContent = "验证 root 密码";
-            var note = document.createElement("p"); note.textContent = "修改 Broker 官方域名需要验证 OpenWrt root 密码。密码仅用于本次服务端验证，不会保存。";
-            var input = document.createElement("input"); input.type = "password"; input.autocomplete = "current-password"; input.placeholder = "请输入 root 密码"; input.style.cssText = "box-sizing:border-box;width:100%;padding:10px;margin:8px 0 16px";
-            var actions = document.createElement("div"); actions.style.cssText = "display:flex;justify-content:flex-end;gap:10px";
-            var cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "取消";
-            var confirm = document.createElement("button"); confirm.type = "button"; confirm.textContent = "确认验证";
-            function close(restore) { if (restore) field.value = original; overlay.remove(); }
-            cancel.addEventListener("click", function(){ close(true); });
-            confirm.addEventListener("click", function(){
-                if (!input.value) { input.focus(); return; }
-                var name = "cbid.openrung.main._broker_domain_password";
-                var hidden = field.form.querySelector('input[name="' + name + '"]');
-                if (!hidden) { hidden = document.createElement("input"); hidden.type = "hidden"; hidden.name = name; field.form.appendChild(hidden); }
-                hidden.value = input.value;
-                close(false);
-            });
-            input.addEventListener("keydown", function(event){ if (event.key === "Enter") confirm.click(); if (event.key === "Escape") close(true); });
-            actions.appendChild(cancel); actions.appendChild(confirm);
-            panel.appendChild(heading); panel.appendChild(note); panel.appendChild(input); panel.appendChild(actions);
-            overlay.appendChild(panel); document.body.appendChild(overlay); input.focus();
-        });
-    }
-    if (document.readyState === "complete") bindBrokerDomainPrompt();
-    else window.addEventListener("load", bindBrokerDomainPrompt);
-})();
-</script>
+broker_domain.template = "cbi/openrung_broker_domain"
+broker_domain.onchange = [[
+(function(field, original) {
+    if (field.value === original) return;
+    var overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px";
+    var panel = document.createElement("div");
+    panel.style.cssText = "background:var(--content-bg,#fff);color:var(--text-color,#222);border-radius:8px;padding:22px;width:min(420px,100%);box-shadow:0 8px 32px rgba(0,0,0,.35)";
+    var heading = document.createElement("h3"); heading.textContent = "验证 root 密码";
+    var note = document.createElement("p"); note.textContent = "修改 Broker 官方域名需要验证 OpenWrt root 密码。密码仅用于本次服务端验证，不会保存。";
+    var input = document.createElement("input"); input.type = "password"; input.autocomplete = "current-password"; input.placeholder = "请输入 root 密码"; input.style.cssText = "box-sizing:border-box;width:100%;padding:10px;margin:8px 0 16px";
+    var actions = document.createElement("div"); actions.style.cssText = "display:flex;justify-content:flex-end;gap:10px";
+    var cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "取消";
+    var confirm = document.createElement("button"); confirm.type = "button"; confirm.textContent = "确认验证";
+    function close(restore) { if (restore) field.value = original; overlay.remove(); }
+    cancel.addEventListener("click", function(){ close(true); });
+    confirm.addEventListener("click", function(){
+        if (!input.value) { input.focus(); return; }
+        var name = "cbid.openrung.main._broker_domain_password";
+        var hidden = field.form.querySelector('input[name="' + name + '"]');
+        if (!hidden) { hidden = document.createElement("input"); hidden.type = "hidden"; hidden.name = name; field.form.appendChild(hidden); }
+        hidden.value = input.value;
+        close(false);
+    });
+    input.addEventListener("keydown", function(event){ if (event.key === "Enter") confirm.click(); if (event.key === "Escape") close(true); });
+    actions.appendChild(cancel); actions.appendChild(confirm);
+    panel.appendChild(heading); panel.appendChild(note); panel.appendChild(input); panel.appendChild(actions);
+    overlay.appendChild(panel); document.body.appendChild(overlay); input.focus();
+})(this, ]] .. original_domain_js .. [[);
 ]]
+
 
 local relay_country = s:option(Value, "relay_country", translate("指定节点国家/地区代码"))
 relay_country.rmempty = true
