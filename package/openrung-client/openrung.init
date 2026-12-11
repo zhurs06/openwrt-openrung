@@ -24,6 +24,7 @@ start_service() {
     [ "$mode" = proxy ] || { logger -t openrung "Unsupported client mode: $mode"; return 1; }
     config_get dns_primary main dns_primary "1.1.1.1"
     config_get dns_secondary main dns_secondary "8.8.8.8"
+    config_get broker_domain main broker_domain "broker.openrung.org"
     config_get relay_id main relay_id ""
     config_get relay_label main relay_label ""
     config_get relay_country main relay_country ""
@@ -37,6 +38,24 @@ start_service() {
     }
     valid_dns "$dns_primary" || dns_primary="1.1.1.1"
     valid_dns "$dns_secondary" || dns_secondary="8.8.8.8"
+    valid_broker_domain() {
+        [ -n "$1" ] || return 1
+        [ "${#1}" -le 253 ] || return 1
+        printf '%s\n' "$1" | awk -F. '
+            NF < 1 { exit 1 }
+            {
+                for (i = 1; i <= NF; i++) {
+                    if (length($i) < 1 || length($i) > 63 ||
+                        $i !~ /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$/)
+                        exit 1
+                }
+            }
+        '
+    }
+    valid_broker_domain "$broker_domain" || {
+        logger -t openrung "Invalid Broker domain in UCI; using broker.openrung.org"
+        broker_domain="broker.openrung.org"
+    }
     [ -x "$PROG" ] || { logger -t openrung "Client binary missing: $PROG"; return 1; }
     [ -x "$WRAPPER" ] || { logger -t openrung "Client wrapper missing: $WRAPPER"; return 1; }
 
@@ -81,21 +100,26 @@ start_service() {
 
     procd_open_instance client
     procd_set_param env HOME=/root XDG_CONFIG_HOME=/root/.config OPENRUNG_PROXY_PORT="$OPENRUNG_PROXY_PORT" OPENRUNG_DNS_PRIMARY="$dns_primary" OPENRUNG_DNS_SECONDARY="$dns_secondary" OPENRUNG_DNS_SERVERS="$dns_primary $dns_secondary"
-    # Reconnect is a procd restart. Optional selectors use upstream-supported
-    # flags; with no selector, the engine chooses its automatically ranked relay.
+    # Keep the built-in signed/candidate Broker front race on the factory
+    # domain. A user-specified replacement is passed through the real -broker
+    # flag; the upstream engine tries it first and retains its fallback policy.
+    set -- "$WRAPPER" connect -headless
     if [ -n "$relay_id" ]; then
-        procd_set_param command "$WRAPPER" connect -headless -relay-id "$relay_id"
+        set -- "$@" -relay-id "$relay_id"
         logger -t openrung "Starting targeted relay connection by ID"
     elif [ -n "$relay_label" ]; then
-        procd_set_param command "$WRAPPER" connect -headless -relay-label "$relay_label"
+        set -- "$@" -relay-label "$relay_label"
         logger -t openrung "Starting targeted relay connection by label"
     elif [ -n "$relay_country" ]; then
-        procd_set_param command "$WRAPPER" connect -headless -relay-country "$relay_country"
+        set -- "$@" -relay-country "$relay_country"
         logger -t openrung "Starting targeted relay connection by country: $relay_country"
     else
-        procd_set_param command "$WRAPPER" connect -headless
         logger -t openrung "Starting automatic ranked relay selection"
     fi
+    if [ "$broker_domain" != "broker.openrung.org" ]; then
+        set -- "$@" -broker "https://$broker_domain"
+    fi
+    procd_set_param command "$@"
     procd_set_param respawn 3600 5 0
     procd_set_param term_timeout 30
     procd_set_param stdout 1

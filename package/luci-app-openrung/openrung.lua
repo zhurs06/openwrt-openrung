@@ -55,7 +55,7 @@ function broker_domain.write(self, section, value)
 end
 
 local original_domain = broker_domain:cfgvalue("main") or "broker.openrung.org"
-local original_domain_js = '"' .. original_domain .. '"'
+local original_domain_js = string.format("%q", original_domain)
 broker_domain.onchange = [[
 (function(field, original) {
     if (field.value === original) return;
