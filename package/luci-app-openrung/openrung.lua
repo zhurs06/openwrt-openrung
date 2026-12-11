@@ -1,4 +1,5 @@
 local sys = require "luci.sys"
+local http = require "luci.http"
 
 local m = Map("openrung", translate("OpenRung"),
     translate("开启服务后自动发现并连接可用节点；支持手动重新连接和按国家/地区指定连接。不修改系统 DNS、PassWall、防火墙、NAT 或默认路由。"))
@@ -21,6 +22,89 @@ dns_secondary.datatype = "ipaddr"
 dns_secondary.rmempty = false
 dns_secondary.default = "8.8.8.8"
 dns_secondary.description = translate("主 DNS 失败时自动切换；主 DNS 恢复后重新优先使用主 DNS。")
+
+local dns_cache = s:option(DummyValue, "_dns_cache", translate("OpenRung DNS 缓存"))
+dns_cache.rawhtml = false
+function dns_cache.cfgvalue()
+    return translate("默认开启（4096 条缓存容量，按 DNS 响应 TTL 自动过期）")
+end
+dns_cache.description = translate("仅用于 OpenRung 自身 DNS 查询；超时和临时解析失败不缓存，不修改系统 DNS、dnsmasq、DHCP 或 PassWall。")
+
+local broker_domain = s:option(Value, "broker_domain", translate("官方 Broker 域名"))
+broker_domain.rmempty = false
+broker_domain.default = "broker.openrung.org"
+broker_domain.description = translate("默认保留官方候选入口竞速和故障切换。只有修改为新域名后才覆盖 Broker 地址；修改时必须验证 root 密码。仅填写域名，不要填写 https:// 或端口。")
+function broker_domain.validate(self, value)
+    if type(value) ~= "string" or #value < 1 or #value > 253 or
+       value:find("[^A-Za-z0-9%.%-]") or value:find("%.%.") then
+        return nil, translate("请输入有效的域名，不要包含协议、端口、路径或空格。")
+    end
+    for label in value:gmatch("[^.]+") do
+        if #label < 1 or #label > 63 or label:match("^[%-]") or label:match("[%-]$") then
+            return nil, translate("域名标签格式不正确。")
+        end
+    end
+    if value:match("^%.") or value:match("%.$") then
+        return nil, translate("域名不能以点开头或结尾。")
+    end
+    return value:lower()
+end
+function broker_domain.write(self, section, value)
+    local current = self.map.uci:get("openrung", section, "broker_domain") or "broker.openrung.org"
+    if value ~= current then
+        local password = http.formvalue("cbid.openrung.main._broker_domain_password")
+        if type(password) ~= "string" or #password == 0 or not sys.user.checkpasswd("root", password) then
+            self:add_error(section, "invalid", translate("root 密码验证失败，Broker 域名未保存。"))
+            return
+        end
+    end
+    self.map.uci:set("openrung", section, "broker_domain", value)
+end
+
+local original_domain = broker_domain:cfgvalue("main") or "broker.openrung.org"
+local original_domain_js = string.format("%q", original_domain)
+broker_domain.template = "cbi/openrung_broker_domain"
+broker_domain.onchange = [[
+(function(field, original) {
+    var passwordName = "cbid.openrung.main._broker_domain_password";
+    if (field.value === original) {
+        var stalePassword = field.form.querySelector('input[name="' + passwordName + '"]');
+        if (stalePassword) stalePassword.remove();
+        return;
+    }
+    var overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px";
+    var panel = document.createElement("div");
+    panel.style.cssText = "background:var(--content-bg,#fff);color:var(--text-color,#222);border-radius:8px;padding:22px;width:min(420px,100%);box-shadow:0 8px 32px rgba(0,0,0,.35)";
+    var heading = document.createElement("h3"); heading.textContent = "验证 root 密码";
+    var note = document.createElement("p"); note.textContent = "修改 Broker 官方域名需要验证 OpenWrt root 密码。密码仅用于本次服务端验证，不会保存。";
+    var input = document.createElement("input"); input.type = "password"; input.autocomplete = "current-password"; input.placeholder = "请输入 root 密码"; input.style.cssText = "box-sizing:border-box;width:100%;padding:10px;margin:8px 0 16px";
+    var actions = document.createElement("div"); actions.style.cssText = "display:flex;justify-content:flex-end;gap:10px";
+    var cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "取消";
+    var confirm = document.createElement("button"); confirm.type = "button"; confirm.textContent = "确认验证";
+    function close(restore) {
+        if (restore) {
+            field.value = original;
+            var stalePassword = field.form.querySelector('input[name="' + passwordName + '"]');
+            if (stalePassword) stalePassword.remove();
+        }
+        overlay.remove();
+    }
+    cancel.addEventListener("click", function(){ close(true); });
+    confirm.addEventListener("click", function(){
+        if (!input.value) { input.focus(); return; }
+        var hidden = field.form.querySelector('input[name="' + passwordName + '"]');
+        if (!hidden) { hidden = document.createElement("input"); hidden.type = "hidden"; hidden.name = passwordName; field.form.appendChild(hidden); }
+        hidden.value = input.value;
+        close(false);
+    });
+    input.addEventListener("keydown", function(event){ if (event.key === "Enter") confirm.click(); if (event.key === "Escape") close(true); });
+    actions.appendChild(cancel); actions.appendChild(confirm);
+    panel.appendChild(heading); panel.appendChild(note); panel.appendChild(input); panel.appendChild(actions);
+    overlay.appendChild(panel); document.body.appendChild(overlay); input.focus();
+})(this, ]] .. original_domain_js .. [[);
+]]
+
 
 local relay_country = s:option(Value, "relay_country", translate("指定节点国家/地区代码"))
 relay_country.rmempty = true
