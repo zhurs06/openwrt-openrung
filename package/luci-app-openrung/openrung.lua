@@ -66,7 +66,12 @@ local original_domain_js = string.format("%q", original_domain)
 broker_domain.template = "cbi/openrung_broker_domain"
 broker_domain.onchange = [[
 (function(field, original) {
-    if (field.value === original) return;
+    var passwordName = "cbid.openrung.main._broker_domain_password";
+    if (field.value === original) {
+        var stalePassword = field.form.querySelector('input[name="' + passwordName + '"]');
+        if (stalePassword) stalePassword.remove();
+        return;
+    }
     var overlay = document.createElement("div");
     overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px";
     var panel = document.createElement("div");
@@ -77,13 +82,19 @@ broker_domain.onchange = [[
     var actions = document.createElement("div"); actions.style.cssText = "display:flex;justify-content:flex-end;gap:10px";
     var cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "取消";
     var confirm = document.createElement("button"); confirm.type = "button"; confirm.textContent = "确认验证";
-    function close(restore) { if (restore) field.value = original; overlay.remove(); }
+    function close(restore) {
+        if (restore) {
+            field.value = original;
+            var stalePassword = field.form.querySelector('input[name="' + passwordName + '"]');
+            if (stalePassword) stalePassword.remove();
+        }
+        overlay.remove();
+    }
     cancel.addEventListener("click", function(){ close(true); });
     confirm.addEventListener("click", function(){
         if (!input.value) { input.focus(); return; }
-        var name = "cbid.openrung.main._broker_domain_password";
-        var hidden = field.form.querySelector('input[name="' + name + '"]');
-        if (!hidden) { hidden = document.createElement("input"); hidden.type = "hidden"; hidden.name = name; field.form.appendChild(hidden); }
+        var hidden = field.form.querySelector('input[name="' + passwordName + '"]');
+        if (!hidden) { hidden = document.createElement("input"); hidden.type = "hidden"; hidden.name = passwordName; field.form.appendChild(hidden); }
         hidden.value = input.value;
         close(false);
     });
