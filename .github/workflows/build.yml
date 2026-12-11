@@ -70,7 +70,6 @@ jobs:
           set -eux
           python3 scripts/patch_openrung_linux_direct.py upstream
           python3 scripts/patch_openrung_dns_cache.py upstream
-          python3 scripts/patch_openrung_multiplex.py upstream
           cd upstream
           gofmt -w \
             cmd/client/host.go \
@@ -81,7 +80,6 @@ jobs:
             cmd/client/socket_protection_linux_test.go \
             cmd/client/singbox_socket_mark_linux_test.go \
             connectcore/client/dns_cache_test.go \
-            connectcore/client/multiplex_test.go \
             internal/enginepunch/enginepunch.go \
             internal/punch/session.go \
             internal/punch/socket_protection.go \
