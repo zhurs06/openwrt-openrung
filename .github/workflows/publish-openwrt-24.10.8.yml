@@ -4,7 +4,7 @@ on:
   workflow_run:
     workflows: ["Build OpenRung OpenWrt IPK"]
     types: [completed]
-    branches: [release/openwrt-24.10.8-broker-ip]
+    branches: [main]
 
 permissions:
   actions: read
@@ -35,7 +35,7 @@ jobs:
               raise SystemExit('Selected run is not the OpenRung IPK build workflow')
           if run.get('path') != '.github/workflows/build.yml':
               raise SystemExit('Selected run did not come from the approved build workflow')
-          if run.get('head_branch') != 'release/openwrt-24.10.8-broker-ip' or run.get('status') != 'completed' or run.get('conclusion') != 'success':
+          if run.get('head_branch') != 'main' or run.get('status') != 'completed' or run.get('conclusion') != 'success':
               raise SystemExit('Selected run must be a successful completed push on the 24.10.8 release branch')
           if run.get('event') != 'push':
               raise SystemExit('Only release-branch push builds can publish')
