@@ -14,7 +14,7 @@ on:
       - "scripts/**"
       - ".github/workflows/build.yml"
   push:
-    branches: [main, feature/universal-1.2.7-broker-domain-dns-cache]
+    branches: [main]
     paths:
       - "package/**"
       - "scripts/**"
