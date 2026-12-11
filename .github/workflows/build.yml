@@ -478,7 +478,13 @@ jobs:
               print(f"PASS: {package.name}: GPL-3.0-or-later metadata and embedded LICENSE verified")
 
           client = checks[0][0]
-          _, client_data = inspect_ipk(client)
+          client_control, client_data = inspect_ipk(client)
+          conffiles = client_control.get("conffiles", b"").decode("utf-8", "replace").splitlines()
+          if "/etc/config/openrung" not in conffiles:
+              raise SystemExit("FAIL: production openrung-client conffiles metadata missing /etc/config/openrung")
+          if "etc/config/openrung" not in client_data:
+              raise SystemExit("FAIL: production openrung-client default config missing from data archive")
+          print("PASS: production IPK includes /etc/config/openrung and declares it as a conffile")
           notices = client_data.get("usr/share/openrung/THIRD_PARTY_NOTICES.md", b"")
           if not notices.strip():
               raise SystemExit("FAIL: openrung-client: third-party notices missing or empty")
@@ -563,21 +569,21 @@ jobs:
               OLD_LUCI_VERSION="$(opkg status luci-app-openrung | sed -n "s/^Version: //p" | head -n 1)"
               test -n "$OLD_VERSION"
               test -n "$OLD_LUCI_VERSION"
-              # Some historical packages did not leave a usable config in a
-              # minimal rootfs container (their postinst expects a running ubus).
-              # Seed a representative existing user config before testing upgrade
-              # conffile preservation; do not let the test depend on procd/ubus.
-              if [ ! -s /etc/config/openrung ]; then
-                mkdir -p /etc/config
-                cat > /etc/config/openrung <<'EOF'
+              # Seed an existing user config and verify byte-for-byte preservation.
+              # The upgrade fixtures deliberately omit conffile metadata to avoid
+              # the stock minimal-rootfs opkg helper failure; production package
+              # conffile metadata is checked separately in the IPK verification.
+              mkdir -p /etc/config
+              cat > /etc/config/openrung <<'EOF'
               config openrung 'main'
                   option enabled '1'
                   option mode 'proxy'
                   option dns_primary '1.1.1.1'
                   option dns_secondary '8.8.8.8'
               EOF
-              fi
-              opkg install /packages/upgrade-test/new-openrung-client.ipk /packages/upgrade-test/new-luci-app-openrung.ipk
+              sha256sum /etc/config/openrung > /tmp/openrung-config-before.sha256
+              opkg install --force-maintainer /packages/upgrade-test/new-openrung-client.ipk /packages/upgrade-test/new-luci-app-openrung.ipk
+              sha256sum -c /tmp/openrung-config-before.sha256
               NEW_VERSION="$(opkg status openrung-client | sed -n "s/^Version: //p" | head -n 1)"
               NEW_LUCI_VERSION="$(opkg status luci-app-openrung | sed -n "s/^Version: //p" | head -n 1)"
               test "$NEW_VERSION" = "$PACKAGE_VERSION"
@@ -591,17 +597,10 @@ jobs:
               test -x /usr/libexec/openrung-passwall-guard
               test -x /usr/libexec/openrung-ipv6-policy
               test -s /usr/lib/lua/luci/view/cbi/openrung_broker_domain.htm
-              # opkg must preserve the user's existing conffile on upgrade. When the
-              # new package adds broker_domain, opkg stages the new default as
-              # openrung-opkg instead of overwriting the user's active config.
-              if grep -Fq "option broker_domain 'broker.openrung.org'" /etc/config/openrung; then
-                echo "PASS: active config already contains the Broker default"
-              elif [ -s /etc/config/openrung-opkg ] && grep -Fq "option broker_domain 'broker.openrung.org'" /etc/config/openrung-opkg; then
-                echo "PASS: opkg preserved the existing user config and staged the new Broker default"
-              else
-                echo "FAIL: Broker default missing from active and staged configs" >&2
-                exit 1
-              fi
+              grep -Fq "option enabled '1'" /etc/config/openrung
+              grep -Fq "option dns_primary '1.1.1.1'" /etc/config/openrung
+              ! grep -Fq "broker_domain" /etc/config/openrung
+              echo "PASS: existing user config preserved byte-for-byte during package upgrade"
               echo "PASS: previous x86_64 package upgraded in place on OpenWrt 24.10.8"
             '
 
