@@ -43,7 +43,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential file python3 zip
+          sudo apt-get install -y build-essential file python3 zip lua5.1
 
       - name: Set Go
         uses: actions/setup-go@v5
@@ -390,6 +390,11 @@ jobs:
           sh -n package/openrung-client/openrung.prerm
           sh -n package/openrung-client/openrung-passwall-guard
           sh -n package/openrung-client/openrung-ipv6-policy
+          luac5.1 -p package/luci-app-openrung/openrung.lua
+          grep -Fq 'sys.user.checkpasswd("root", password)' package/luci-app-openrung/openrung.lua
+          grep -Fq 'input.type = "password"' package/luci-app-openrung/openrung.lua
+          grep -Fq 'option broker_domain' package/openrung-client/openrung.config
+          ! grep -Eq 'broker_domain_password|root_password' package/openrung-client/openrung.config
 
           for pkg in \
             openrung-client_${PACKAGE_VERSION}_x86_64.ipk \
