@@ -34,6 +34,33 @@ local broker_domain = s:option(Value, "broker_domain", translate("官方 Broker 
 broker_domain.rmempty = false
 broker_domain.default = "broker.openrung.org"
 broker_domain.description = translate("默认保留官方候选入口竞速和故障切换。只有修改为新域名后才覆盖 Broker 地址；修改时必须验证 root 密码。仅填写域名，不要填写 https:// 或端口。")
+function broker_domain.validate(self, value)
+    if type(value) ~= "string" or #value < 1 or #value > 253 or
+       value:find("[^A-Za-z0-9%.%-]") or value:find("%.%.") then
+        return nil, translate("请输入有效的域名，不要包含协议、端口、路径或空格。")
+    end
+    for label in value:gmatch("[^.]+") do
+        if #label < 1 or #label > 63 or label:match("^[%-]") or label:match("[%-]$") then
+            return nil, translate("域名标签格式不正确。")
+        end
+    end
+    if value:match("^%.") or value:match("%.$") then
+        return nil, translate("域名不能以点开头或结尾。")
+    end
+    return value:lower()
+end
+function broker_domain.write(self, section, value)
+    local current = self.map.uci:get("openrung", section, "broker_domain") or "broker.openrung.org"
+    if value ~= current then
+        local password = http.formvalue("cbid.openrung.main._broker_domain_password")
+        if type(password) ~= "string" or #password == 0 or not sys.user.checkpasswd("root", password) then
+            self:add_error(section, "invalid", translate("root 密码验证失败，Broker 域名未保存。"))
+            return
+        end
+    end
+    self.map.uci:set("openrung", section, "broker_domain", value)
+end
+
 local original_domain = broker_domain:cfgvalue("main") or "broker.openrung.org"
 local original_domain_js = string.format("%q", original_domain)
 broker_domain.template = "cbi/openrung_broker_domain"
