@@ -8,7 +8,7 @@
   "supported_target": {
     "firmware": "OpenWrt",
     "version": "24.10.8",
-    "revision": "r28872-daca7c049b",
+    "revision": "r29233-443ec4032a",
     "luci_branch": "openwrt-24.10",
     "luci_version": "25.250.61039~923f8d9",
     "cpu_arch": [
@@ -56,7 +56,7 @@
     "X-WRT"
   ],
   "important_notes": [
-    "仅承诺 OpenWrt 24.10.8 r28872-daca7c049b x86_64，使用 opkg 安装 IPK。",
+    "仅承诺 OpenWrt 24.10.8 r29233-443ec4032a x86_64，使用 opkg 安装 IPK。",
     "主路由、旁路由、PVE LXC、x86_64 实体机共用同一套 IPK；部署角色不改变包 ABI。",
     "LuCI 包为架构无关的 all 包，客户端二进制包架构为 x86_64。",
     "CI 的容器安装与升级测试不等于已在四种真实部署环境完成实机验收。",
