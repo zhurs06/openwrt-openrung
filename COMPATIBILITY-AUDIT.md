@@ -4,7 +4,7 @@
 
 | 项目 | 目标 |
 |---|---|
-| 固件 | OpenWrt 24.10.3 r28872-daca7c049b |
+| 固件 | OpenWrt 24.10.8 r28872-daca7c049b |
 | LuCI | openwrt-24.10 / 25.250.61039~923f8d9 |
 | CPU | x86_64 / amd64 |
 | OpenWrt 目标 | x86/64 |
@@ -21,8 +21,8 @@ ARM、ARM64、ARMv7、APK、OpenWrt 其他版本，以及 ImmortalWrt、iStoreOS
 
 ## 固定构建输入
 
-- 官方 x86/64 rootfs：`openwrt-24.10.3-x86-64-rootfs.tar.gz`
-- rootfs SHA256：`7567e55ec5b6b834b2a0f27215bd6679c86fd3505c8a48398216626b586e3164`
+- 官方 x86/64 rootfs：`openwrt-24.10.8-x86-64-rootfs.tar.gz`
+- rootfs SHA256：`6c94190246a54088e3984fc0c4cbbb518972abb2b10a28e30a0c41554eea8b9d`
 - 唯一构建工作流：`.github/workflows/build.yml`
 
 ## 必须通过的自动化检查
@@ -33,12 +33,12 @@ ARM、ARM64、ARMv7、APK、OpenWrt 其他版本，以及 ImmortalWrt、iStoreOS
 4. SO_MARK 设置失败时 Fail Closed。
 5. DNS 环境变量正确传递。
 6. IPK 结构、架构、SHA256 检查。
-7. 官方 OpenWrt 24.10.3 x86/64 rootfs 中安装和原位升级测试。
+7. 官方 OpenWrt 24.10.8 x86/64 rootfs 中安装和原位升级测试。
 
 CI 容器测试不能替代主路由、旁路由、PVE LXC、实体机的真实设备验收。任何未实际验证的环境不得标记为实机通过。
 
 ## 发布策略
 
-只有 `Build OpenRung OpenWrt IPK` 工作流成功后，才可手动运行 `Publish OpenWrt 24.10.3 x86_64 IPK Release`。发布器只接受成功的 main 分支构建 Run，拒绝重复 tag/release，并只发布 x86_64 客户端 IPK、架构无关 LuCI IPK 和校验清单。
+只有 `Build OpenRung OpenWrt IPK` 工作流成功后，才可手动运行 `Publish OpenWrt 24.10.8 x86_64 IPK Release`。发布器只接受成功的 main 分支构建 Run，拒绝重复 tag/release，并只发布 x86_64 客户端 IPK、架构无关 LuCI IPK 和校验清单。
 
-安装器从 GitHub `/releases/latest` 读取最新正式 Release，并严格限制 tag 前缀为 `openrung-openwrt-24.10.3-x86_64-`。
+安装器从 GitHub `/releases/latest` 读取最新正式 Release，并严格限制 tag 前缀为 `openrung-openwrt-24.10.8-x86_64-`。
