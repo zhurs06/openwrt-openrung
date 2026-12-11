@@ -23,6 +23,13 @@ dns_secondary.rmempty = false
 dns_secondary.default = "8.8.8.8"
 dns_secondary.description = translate("主 DNS 失败时自动切换；主 DNS 恢复后重新优先使用主 DNS。")
 
+local dns_cache = s:option(DummyValue, "_dns_cache", translate("OpenRung DNS 缓存"))
+dns_cache.rawhtml = false
+function dns_cache.cfgvalue()
+    return translate("默认开启（4096 条缓存容量，按 DNS 响应 TTL 自动过期）")
+end
+dns_cache.description = translate("仅用于 OpenRung 自身 DNS 查询；超时和临时解析失败不缓存，不修改系统 DNS、dnsmasq、DHCP 或 PassWall。")
+
 local broker_domain = s:option(Value, "broker_domain", translate("官方 Broker 域名"))
 broker_domain.rmempty = false
 broker_domain.default = "broker.openrung.org"
