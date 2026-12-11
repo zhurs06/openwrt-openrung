@@ -564,7 +564,17 @@ jobs:
               test -x /usr/libexec/openrung-passwall-guard
               test -x /usr/libexec/openrung-ipv6-policy
               test -s /usr/lib/lua/luci/view/cbi/openrung_broker_domain.htm
-              grep -Fq "option broker_domain 'broker.openrung.org'" /etc/config/openrung
+              # opkg must preserve the user's existing conffile on upgrade. When the
+              # new package adds broker_domain, opkg stages the new default as
+              # openrung-opkg instead of overwriting the user's active config.
+              if grep -Fq "option broker_domain 'broker.openrung.org'" /etc/config/openrung; then
+                echo "PASS: active config already contains the Broker default"
+              elif [ -s /etc/config/openrung-opkg ] && grep -Fq "option broker_domain 'broker.openrung.org'" /etc/config/openrung-opkg; then
+                echo "PASS: opkg preserved the existing user config and staged the new Broker default"
+              else
+                echo "FAIL: Broker default missing from active and staged configs" >&2
+                exit 1
+              fi
               echo "PASS: previous x86_64 package upgraded in place on OpenWrt 24.10.8"
             '
 
