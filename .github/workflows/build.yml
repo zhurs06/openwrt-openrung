@@ -80,6 +80,7 @@ jobs:
             cmd/client/socket_protection_linux_test.go \
             cmd/client/singbox_socket_mark_linux_test.go \
             connectcore/client/dns_cache_test.go \
+            brokerapi/relay_schema.go \
             internal/enginepunch/enginepunch.go \
             internal/punch/session.go \
             internal/punch/socket_protection.go \

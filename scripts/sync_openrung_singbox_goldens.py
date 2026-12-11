@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Synchronize intentional Linux socket-routing, DNS-cache, and fake-IP deltas.
 
-Every VLESS proxy outbound receives routing_mark=0x4f52. TCP DNS configs use
-the bounded TTL-respecting cache. The reserved fake-IP range rejection is
+Every VLESS proxy outbound receives routing_mark=0x4f52. TCP DNS configs use the bounded TTL-respecting cache. The reserved fake-IP range rejection is
 expected only when the generated DNS config actually has a fakeip server.
 """
 from pathlib import Path
