@@ -550,6 +550,20 @@ jobs:
               OLD_LUCI_VERSION="$(opkg status luci-app-openrung | sed -n "s/^Version: //p" | head -n 1)"
               test -n "$OLD_VERSION"
               test -n "$OLD_LUCI_VERSION"
+              # Some historical packages did not leave a usable config in a
+              # minimal rootfs container (their postinst expects a running ubus).
+              # Seed a representative existing user config before testing upgrade
+              # conffile preservation; do not let the test depend on procd/ubus.
+              if [ ! -s /etc/config/openrung ]; then
+                mkdir -p /etc/config
+                cat > /etc/config/openrung <<'EOF'
+              config openrung 'main'
+                  option enabled '1'
+                  option mode 'proxy'
+                  option dns_primary '1.1.1.1'
+                  option dns_secondary '8.8.8.8'
+              EOF
+              fi
               opkg install /packages/openrung-client_${PACKAGE_VERSION}_x86_64.ipk /packages/luci-app-openrung_${PACKAGE_VERSION}_all.ipk
               NEW_VERSION="$(opkg status openrung-client | sed -n "s/^Version: //p" | head -n 1)"
               NEW_LUCI_VERSION="$(opkg status luci-app-openrung | sed -n "s/^Version: //p" | head -n 1)"
