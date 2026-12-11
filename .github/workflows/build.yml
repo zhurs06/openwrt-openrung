@@ -69,6 +69,7 @@ jobs:
         run: |
           set -eux
           python3 scripts/patch_openrung_linux_direct.py upstream
+          python3 scripts/patch_openrung_dns_cache.py upstream
           cd upstream
           gofmt -w \
             cmd/client/host.go \
@@ -78,6 +79,7 @@ jobs:
             cmd/client/socket_protection_other.go \
             cmd/client/socket_protection_linux_test.go \
             cmd/client/singbox_socket_mark_linux_test.go \
+            connectcore/client/dns_cache_test.go \
             internal/enginepunch/enginepunch.go \
             internal/punch/session.go \
             internal/punch/socket_protection.go \
@@ -129,7 +131,7 @@ jobs:
 
           # opkg compares package versions; commit hashes are not monotonic.
           # Use a monotonically increasing Actions workflow run number.
-          VERSION="1.2.6+${GITHUB_RUN_NUMBER}"
+          VERSION="1.2.7+${GITHUB_RUN_NUMBER}"
 
           mkdir -p out \
             work/client/usr/bin \
