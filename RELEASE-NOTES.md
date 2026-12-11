@@ -2,7 +2,7 @@
 
 ## 当前正式发布目标
 
-OpenRung 当前只发布官方 OpenWrt 24.10.8 r28872-daca7c049b 的 x86_64/amd64 IPK 组合。
+OpenRung 当前只发布官方 OpenWrt 24.10.8 r29233-443ec4032a 的 x86_64/amd64 IPK 组合。
 
 ### 正式 Release 资产
 
